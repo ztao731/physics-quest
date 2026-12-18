@@ -85,9 +85,12 @@ let terrain=[],decos=[];
 function genTerrain(){
   terrain=[];decos=[];
   for(let y=0;y<GH;y++){terrain[y]=[];for(let x=0;x<GW;x++)terrain[y][x]=Math.random()<.02?'dirt':'grass'}
-  // river diagonal
-  for(let x=Math.floor(GW*.28);x<Math.floor(GW*.33);x++)for(let y=0;y<GH;y++)if(terrain[y][x])terrain[y][x]='water';
-  for(let y=Math.floor(GH*.42);y<Math.floor(GH*.46);y++)for(let x=Math.floor(GW*.33);x<Math.floor(GW*.6);x++)if(terrain[y][x])terrain[y][x]='water';
+  // 蜿蜒的斜向小河（避免横竖交叉形成十字）
+  const baseX=GW*0.2;
+  for(let y=0;y<GH;y++){
+    const cx=Math.round(baseX + y*0.14 + Math.sin(y*0.07)*3.5);
+    for(let dx=-1;dx<=1;dx++){const x=cx+dx; if(x>=0&&x<GW) terrain[y][x]='water';}
+  }
   for(let x=4;x<GW-4;x+=3)if(terrain[GH-4][x]!=='water')terrain[GH-4][x]='path';
   for(let i=0;i<55;i++){const dx=2+Math.floor(Math.random()*(GW-4)),dy=2+Math.floor(Math.random()*(GH-4));if(terrain[dy][dx]==='grass')decos.push({x:dx,y:dy,t:Math.random()<.65?'tree':(Math.random()<.5?'rock':'bush')})}
   for(let i=0;i<90;i++){const dx=2+Math.floor(Math.random()*(GW-4)),dy=2+Math.floor(Math.random()*(GH-4));if(terrain[dy][dx]==='grass')decos.push({x:dx,y:dy,t:Math.random()<.6?'grass':'flower'})}
