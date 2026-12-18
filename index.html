@@ -1,0 +1,807 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>物理征途 · Physics Quest</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;overflow:hidden;display:flex;justify-content:center;align-items:center;height:100vh;width:100vw;font-family:'Microsoft YaHei','PingFang SC',sans-serif}
+#game{position:relative;width:1280px;height:720px;overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.6),0 0 0 2px #1a1a2e}
+canvas{display:block;position:absolute;top:0;left:0}
+#bg{width:100%;height:100%;z-index:0}
+#px{width:100%;height:100%;z-index:1;pointer-events:none}
+#ui{position:absolute;top:0;left:0;width:100%;height:100%;z-index:10;display:flex;flex-direction:column;pointer-events:none}
+#ui>*{pointer-events:auto}
+#ui>.flex-col{flex:1 1 0%!important;min-height:0!important;height:auto!important}
+.px-panel{background:linear-gradient(180deg,rgba(20,20,40,.95),rgba(10,10,25,.97));border:3px solid #2a2a4a;border-image:linear-gradient(180deg,#3a3a5a,#1a1a3a) 1;border-radius:2px;padding:16px 20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03),0 4px 16px rgba(0,0,0,.5)}
+.px-panel-gold{border-image:linear-gradient(180deg,#8b6914,#4a3808) 1}
+.px-panel-red{border-image:linear-gradient(180deg,#6b2020,#3a1010) 1}
+.px-panel-purple{border-image:linear-gradient(180deg,#4a2080,#2a1050) 1}
+.px-btn{display:inline-block;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer;transition:all .15s;border:2px solid;font-family:inherit;letter-spacing:.04em;text-align:center;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.px-btn:hover{transform:translate(-1px,-1px)}.px-btn:active{transform:translate(1px,1px)}
+.px-btn-cyan{background:#0c3a4a;border-color:#1a8aaa #0a4a5a #0a4a5a #1a8aaa;color:#7ae8ff}
+.px-btn-cyan:hover{background:#0e4a5e}
+.px-btn-purple{background:#2a1050;border-color:#6a30c0 #3a1a70 #3a1a70 #6a30c0;color:#c8a8ff}
+.px-btn-gold{background:#3a2800;border-color:#a87800 #5a3800 #5a3800 #a87800;color:#ffe090}
+.px-btn-red{background:#3a1010;border-color:#a83030 #5a1818 #5a1818 #a83030;color:#ffa0a0}
+.px-btn-sm{padding:5px 12px;font-size:12px}
+.px-tag{display:inline-block;padding:2px 8px;font-size:11px;font-weight:700;border:1px solid;letter-spacing:.04em}
+.t-cyan{color:#7ae8ff}.t-purple{color:#c8a8ff}.t-gold{color:#ffe090}.t-red{color:#ff8888}.t-green{color:#5ae05a}
+.t-white{color:#e8e8f0}.t-dim{color:#7a7a8a}.t-bright{color:#f0f0f8}
+.t-h1{font-size:42px;font-weight:900;color:#ffe090;text-shadow:2px 2px 0 #5a3800,0 0 20px rgba(255,224,144,.3);letter-spacing:.06em}
+.t-h2{font-size:24px;font-weight:800}.t-h3{font-size:19px;font-weight:700}.t-h4{font-size:16px;font-weight:700}
+.t-body{font-size:15px;line-height:1.6;color:#c8c8d8}.t-bright-body{font-size:15px;line-height:1.6;color:#f0f0f8;font-weight:600}
+.t-sm{font-size:13px;line-height:1.5;color:#7a7a8a}
+.flex{display:flex}.flex-col{flex-direction:column}.flex-center{align-items:center}.flex-between{justify-content:space-between}.gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}.flex-1{flex:1}
+.scroll{overflow-y:auto;flex:1 1 0%;min-height:0;padding:18px 50px 40px}.scroll::-webkit-scrollbar{width:4px}.scroll::-webkit-scrollbar-track{background:transparent}.scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06)}
+.topbar{background:rgba(8,8,20,.97);padding:10px 22px;border-bottom:2px solid #2a2a4a;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.center-all{display:flex;align-items:center;justify-content:center;height:100%}
+.text-center{text-align:center}.mt-4{margin-top:4px}.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.mb-6{margin-bottom:6px}.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-14{margin-bottom:14px}.mb-16{margin-bottom:16px}
+.map-wrap{flex:1 1 0%;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 40px;overflow-y:auto}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.node-card{display:flex;align-items:center;gap:8px;padding:9px 12px;background:rgba(20,20,40,.9);border:2px solid #2a2a4a;border-radius:4px;transition:all .12s}
+.node-card:hover:not(.nc-locked){border-color:#38bdf8;background:rgba(12,40,60,.9);transform:translateY(-1px)}
+.nc-locked{opacity:.4;pointer-events:none}.nc-done{border-color:#2a7a2a!important;background:rgba(10,30,10,.9)!important}
+.nc-icon{font-size:22px;flex-shrink:0}.nc-body{flex:1;min-width:0}
+.nc-name{font-size:14px;font-weight:700;color:#e8e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nc-name.is-done{color:#5ae05a}.nc-name.is-locked{color:#6a6a6a}
+.nc-sub{font-size:11px;color:#7a7a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.nc-act{flex-shrink:0}
+.world-card{padding:14px 16px;background:linear-gradient(160deg,rgba(24,24,48,.95),rgba(12,12,28,.97));border:3px solid #2a2a4a;border-radius:6px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden}
+.world-card:hover{border-color:#38bdf8;transform:translateY(-2px);box-shadow:0 6px 20px rgba(56,189,248,.15)}
+.world-card.wc-locked{opacity:.45;cursor:not-allowed}
+.world-card.wc-locked:hover{transform:none;border-color:#2a2a4a;box-shadow:none}
+.wc-title{font-size:17px;font-weight:800;color:#f0f0f8}.wc-sub{font-size:12px;color:#7a7a8a;margin-top:3px}
+.wc-icon{font-size:34px;position:absolute;right:12px;top:12px;opacity:.85}
+.gauge{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;border:1px solid #2a2a3a}
+.gauge-fill{height:100%;border-radius:3px;transition:width .5s}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="bg"></canvas>
+  <canvas id="px"></canvas>
+  <div id="ui"></div>
+</div>
+<script>
+// ═══════════════════════════════════════════════════════════
+//  物理征途 v8 · 完整版  人教版(2019新课标) · 江苏2028高考
+//  8大世界 · 力学全模块 + 动量
+// ═══════════════════════════════════════════════════════════
+const BGC=document.getElementById('bg'),BGX=BGC.getContext('2d');
+const PXC=document.getElementById('px'),PXX=PXC.getContext('2d');
+BGC.width=PXC.width=1280;BGC.height=PXC.height=720;PXX.imageSmoothingEnabled=false;
+
+// ══════ PIXEL ART ══════
+function pxTree(c,x,y,s){c.fillStyle='rgba(0,0,0,.15)';c.fillRect(x*s-2*s,y*s+4*s,8*s,4*s);c.fillStyle='#4a3020';c.fillRect(x*s+2*s,y*s+4*s,3*s,5*s);c.fillStyle='#1a3a1a';c.fillRect(x*s-1*s,y*s-2*s,9*s,4*s);c.fillStyle='#2a5a2a';c.fillRect(x*s,y*s-4*s,7*s,3*s);c.fillStyle='#1a4a1a';c.fillRect(x*s+1*s,y*s-5*s,5*s,3*s);c.fillStyle='#3a6a2a';c.fillRect(x*s+3*s,y*s-7*s,2*s,2*s)}
+function pxRock(c,x,y,s){c.fillStyle='#5a5a5a';c.fillRect(x*s,y*s,3*s,2*s);c.fillStyle='#6a6a6a';c.fillRect(x*s+1*s,y*s-1*s,2*s,1*s);c.fillStyle='#4a4a4a';c.fillRect(x*s+1*s,y*s+2*s,4*s,2*s)}
+function pxBush(c,x,y,s){c.fillStyle='#1a4a1a';c.fillRect(x*s,y*s,6*s,3*s);c.fillStyle='#2a5a2a';c.fillRect(x*s-1*s,y*s-1*s,8*s,2*s);c.fillStyle='#3a6a2a';c.fillRect(x*s+1*s,y*s-2*s,4*s,2*s)}
+function pxGrass(c,x,y,s){c.fillStyle='#2a5a1a';c.fillRect(x*s,y*s,1*s,3*s);c.fillStyle='#3a6a2a';c.fillRect(x*s+1*s,y*s-1*s,1*s,4*s);c.fillStyle='#4a7a2a';c.fillRect(x*s+1*s,y*s-2*s,1*s,1*s)}
+function pxFlower(c,x,y,s){c.fillStyle='#3a6a1a';c.fillRect(x*s+1*s,y*s+1*s,1*s,3*s);c.fillStyle='#ff6080';c.fillRect(x*s,y*s,1*s,1*s);c.fillRect(x*s+2*s,y*s,1*s,1*s);c.fillStyle='#ffe040';c.fillRect(x*s+1*s,y*s,1*s,1*s)}
+
+const TILE=3,GW=Math.floor(1280/TILE),GH=Math.floor(720/TILE);
+let terrain=[],decos=[];
+function genTerrain(){
+  terrain=[];decos=[];
+  for(let y=0;y<GH;y++){terrain[y]=[];for(let x=0;x<GW;x++)terrain[y][x]=Math.random()<.02?'dirt':'grass'}
+  // river diagonal
+  for(let x=Math.floor(GW*.28);x<Math.floor(GW*.33);x++)for(let y=0;y<GH;y++)if(terrain[y][x])terrain[y][x]='water';
+  for(let y=Math.floor(GH*.42);y<Math.floor(GH*.46);y++)for(let x=Math.floor(GW*.33);x<Math.floor(GW*.6);x++)if(terrain[y][x])terrain[y][x]='water';
+  for(let x=4;x<GW-4;x+=3)if(terrain[GH-4][x]!=='water')terrain[GH-4][x]='path';
+  for(let i=0;i<55;i++){const dx=2+Math.floor(Math.random()*(GW-4)),dy=2+Math.floor(Math.random()*(GH-4));if(terrain[dy][dx]==='grass')decos.push({x:dx,y:dy,t:Math.random()<.65?'tree':(Math.random()<.5?'rock':'bush')})}
+  for(let i=0;i<90;i++){const dx=2+Math.floor(Math.random()*(GW-4)),dy=2+Math.floor(Math.random()*(GH-4));if(terrain[dy][dx]==='grass')decos.push({x:dx,y:dy,t:Math.random()<.6?'grass':'flower'})}
+}
+let tf=0;
+function renderTerrain(c,time){
+  tf++;
+  const sg=c.createLinearGradient(0,0,0,720);sg.addColorStop(0,'#161634');sg.addColorStop(.4,'#283a56');sg.addColorStop(.72,'#36543f');sg.addColorStop(1,'#243f24');c.fillStyle=sg;c.fillRect(0,0,1280,720);
+  for(let i=0;i<70;i++){const sx=(i*137+50)%1280,sy=(i*97+30)%260,a=.3+.2*Math.sin(time*.002+i);c.fillStyle=`rgba(255,255,210,${a})`;c.fillRect(sx,sy,2,2)}
+  c.fillStyle='#ffe8c0';c.beginPath();c.arc(1090,96,38,0,7);c.fill();c.fillStyle='#161634';c.beginPath();c.arc(1104,86,28,0,7);c.fill();
+  if(terrain.length===0)genTerrain();
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const t=terrain[y][x];let col='#2a4a1a';
+    if(t==='dirt')col='#5a4a2a';else if(t==='water'){const sh=.55+.2*Math.sin((x+y+tf)*.4);col=`rgba(30,70,150,${sh})`}else if(t==='path')col='#8a7a5a';
+    else if(t==='grass'){const v=.88+.12*Math.sin(x*.5+y*.3);col=`rgba(${40+v*8|0},${70+v*10|0},${25+v*6|0},1)`}
+    c.fillStyle=col;c.fillRect(x*TILE,y*TILE,TILE,TILE)}
+  decos.forEach(d=>{const td=terrain[d.y]&&terrain[d.y][d.x];if(td!=='grass'&&td!=='dirt')return;
+    if(d.t==='tree')pxTree(c,d.x,d.y,TILE);else if(d.t==='rock')pxRock(c,d.x,d.y,TILE);else if(d.t==='bush')pxBush(c,d.x,d.y,TILE);else if(d.t==='grass')pxGrass(c,d.x,d.y,TILE);else if(d.t==='flower')pxFlower(c,d.x,d.y,TILE)});
+  const f1=c.createLinearGradient(0,0,60,0);f1.addColorStop(0,'#161634');f1.addColorStop(1,'transparent');c.fillStyle=f1;c.fillRect(0,0,60,720);
+  const f2=c.createLinearGradient(1220,0,1280,0);f2.addColorStop(0,'transparent');f2.addColorStop(1,'#161634');c.fillStyle=f2;c.fillRect(1220,0,60,720);
+}
+let pMapVisible=false,pNodes=[],pBoss=null,pState={};
+function drawNodes(c,time){
+  if(!pMapVisible)return;const cs=pState.done||[],all=cs.length>=pNodes.length;
+  for(let i=0;i<pNodes.length-1;i++){const a=pNodes[i],b=pNodes[i+1];c.strokeStyle='rgba(200,180,140,.18)';c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.setLineDash([])}
+  if(pNodes.length&&pBoss){const l=pNodes[pNodes.length-1];c.strokeStyle='rgba(255,200,100,.2)';c.lineWidth=2;c.setLineDash([6,8]);c.beginPath();c.moveTo(l.x,l.y);c.lineTo(pBoss.x,pBoss.y);c.stroke();c.setLineDash([])}
+  pNodes.forEach((n,i)=>{const done=cs.includes(i),unlock=i===0||cs.includes(i-1);if(!unlock)return;
+    const g=c.createRadialGradient(n.x,n.y,n.r*.5,n.x,n.y,n.r*2.4);g.addColorStop(0,done?'rgba(74,222,128,.3)':'rgba(56,189,248,.3)');g.addColorStop(1,'transparent');c.fillStyle=g;c.beginPath();c.arc(n.x,n.y,n.r*2.4,0,7);c.fill();
+    c.fillStyle=done?'#1a5a1a':'#0a3a5a';c.beginPath();c.arc(n.x,n.y,n.r,0,7);c.fill();c.strokeStyle=done?'#4ade80':'#38bdf8';c.lineWidth=3;c.stroke();
+    if(!done){const pr=n.r+3+Math.sin(time*.004+i)*3;c.strokeStyle=`rgba(56,189,248,${.3+.1*Math.sin(time*.004+i)})`;c.lineWidth=1.5;c.beginPath();c.arc(n.x,n.y,pr,0,7);c.stroke()}
+    c.fillStyle='#fff';c.font='bold 13px "Microsoft YaHei"';c.textAlign='center';c.textBaseline='middle';c.fillText(i+1,n.x,n.y);
+    if(done){c.fillStyle='#4ade80';c.font='bold 15px sans-serif';c.fillText('✓',n.x+n.r-3,n.y-n.r+5)}});
+  if(pBoss&&all){const g=c.createRadialGradient(pBoss.x,pBoss.y,0,pBoss.x,pBoss.y,pBoss.r*3);g.addColorStop(0,'rgba(248,113,113,.32)');g.addColorStop(1,'transparent');c.fillStyle=g;c.beginPath();c.arc(pBoss.x,pBoss.y,pBoss.r*3,0,7);c.fill();
+    c.fillStyle=all&&pState.boss?'#3a2a00':'#3a1010';c.beginPath();c.arc(pBoss.x,pBoss.y,pBoss.r,0,7);c.fill();c.strokeStyle=all&&pState.boss?'#ffe090':'#f87171';c.lineWidth=3;c.stroke();
+    c.fillStyle='#fff';c.font='18px sans-serif';c.textAlign='center';c.fillText('🐉',pBoss.x,pBoss.y-2)}
+}
+function loop(time){renderTerrain(BGX,time);PXX.clearRect(0,0,1280,720);if(pMapVisible)drawNodes(PXX,time);requestAnimationFrame(loop)}
+genTerrain();requestAnimationFrame(loop);
+
+// ══════ AUDIO ══════
+let actx=null;function ac(){if(!actx)try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}return actx}
+function beep(f,d,v=.035,t='square'){try{const a=ac();if(!a||a.state==='closed')return;if(a.state==='suspended')a.resume();const o=a.createOscillator(),g=a.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function sfxC(){beep(800,.06,.03);setTimeout(()=>beep(1200,.05,.03),50)}
+function sfxOk(){beep(523,.08,.04);setTimeout(()=>beep(659,.08,.04),80);setTimeout(()=>beep(784,.12,.05),160)}
+function sfxNo(){beep(160,.2,.04,'sawtooth')}
+function sfxWin(){beep(523,.1,.05);setTimeout(()=>beep(659,.1,.05),100);setTimeout(()=>beep(784,.1,.05),200);setTimeout(()=>beep(1047,.2,.06),300)}
+let bgmT=null;const bgmN=[262,294,330,349,392,349,330,294,262,330,392,440,392,330,294,262];
+function bgmOn(){bgmOff();let i=0;bgmT=setInterval(()=>{beep(bgmN[i%bgmN.length],.2,.006,'triangle');i++},420)}
+function bgmOff(){if(bgmT){clearInterval(bgmT);bgmT=null}}
+
+// ══════ UI + SAVE ══════
+const UI=document.getElementById('ui');function R(h){UI.innerHTML=h}
+const LS={g(){try{return JSON.parse(localStorage['pq8']||'{}')}catch(e){return{}}},s(o){localStorage['pq8']=JSON.stringify(o)},
+  xp(){return this.g().xp||0},addXp(n){const o=this.g();o.xp=(o.xp||0)+n;this.s(o)},
+  ch(id){return(this.g().chs||{})[id]||{}},setCh(id,o){const g=this.g();if(!g.chs)g.chs={};g.chs[id]={...g.chs[id],...o};this.s(g)},
+  done(id){return(this.ch(id).boss||0)>=85},best(id){return this.ch(id).boss||0},
+  crys(id){return this.ch(id).crystals||[]},addCrys(id,i){const cs=[...this.crys(id)];if(!cs.includes(i)){cs.push(i);this.setCh(id,{crystals:cs})}if(cs.length>=0)this.setCh(id,{crystals:cs})}};
+const RNKS=[{n:'倔强青铜',e:'🟤',x:0},{n:'秩序白银',e:'⚪',x:500},{n:'荣耀黄金',e:'🟡',x:1500},{n:'尊贵铂金',e:'🔵',x:3500},{n:'永恒钻石',e:'💎',x:7000},{n:'至尊星耀',e:'🌟',x:12000},{n:'最强王者',e:'👑',x:20000},{n:'荣耀王者',e:'🏆',x:35000}];
+function rk(xp){for(let i=RNKS.length-1;i>=0;i--)if(xp>=RNKS[i].x)return RNKS[i];return RNKS[0]}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAPTER DATA · 8 WORLDS (人教版2019)
+// ═══════════════════════════════════════════════════════════
+const CH=[];
+
+// ── 世界1 直线运动 (必修一§1-2) ──
+CH.push({id:'w1',world:'力学森林',name:'直线运动',icon:'🏃',
+ nodes:[
+  {t:'质点与参考系',ic:'🔮',c:'当物体大小和形状对研究问题影响可忽略时，抽象为有质量的点（质点）。参考系是描述运动时选作标准的物体。',kp:'【必考】判断质点看研究问题是否涉及自身转动/形变。地球公转→质点，自转→不能。',eg:'✅ 火车北京→上海：质点\n❌ 研究车轮转动：不能',qs:[
+   {q:'研究下列运动能看作质点的是？',o:['地球自转','乒乓球旋转','马拉松路线','体操翻腾'],a:2,e:'马拉松只关心位置变化，尺寸可忽略。'},
+   {q:'关于参考系正确的是？',o:['必须静止','必须选地面','运动是相对的','运动是绝对的'],a:2,e:'同一运动在不同参考系中描述可能不同。'},
+   {q:'同一物体有时可看作质点有时不能，因为？',o:['物体大小变化','取决于研究问题','取决于质量','取决于参考系'],a:1,e:'取决于是否涉及物体自身细节。'}]},
+  {t:'时间与时刻',ic:'⏱️',c:'时刻是时间轴上一点（如第3秒末）。时间是两时刻间间隔（如第3秒内=第2秒末到第3秒末，长1秒）。',kp:'【易错】"第n秒内"=(n-1)s末到ns末，正好1秒。打点计时器T=0.02s。',eg:'第1秒末=1s(时刻)\n第2秒内=1s到2s(间隔)',qs:[
+   {q:'"第3秒内"指？',o:['第3秒瞬间','2秒末到3秒末','前3秒','3秒初到末'],a:1,e:'第n秒内长1秒。'},
+   {q:'正确的是？',o:['时刻=间隔','时间=点','8点上课=时刻','45分钟=时刻'],a:2,e:'45分钟是间隔=时间。'},
+   {q:'打点计时器相邻两点间隔？',o:['0.01s','0.02s','0.1s','1s'],a:1,e:'50Hz交流电，T=0.02s。'}]},
+  {t:'位移与路程',ic:'📏',c:'路程是轨迹长度(标量)，位移是起点指向终点的有向线段(矢量)。位移大小≤路程。',kp:'【陷阱】位移=路程只在单向直线运动成立。回起点位移=0但路程≠0。',eg:'东30m北40m：路程70m,位移50m',qs:[
+   {q:'跑一圈400m回起点，路程位移？',o:['400,400','0,400','400,0','0,0'],a:2,e:'位移=0，路程=400m。'},
+   {q:'哪个是矢量？',o:['路程','质量','时间','位移'],a:3,e:'位移有方向→矢量。'},
+   {q:'东8m西3m位移？',o:['11m东','5m东','3m西','8m东'],a:1,e:'+8-3=5m东。'}]},
+  {t:'速度与速率',ic:'💨',c:'平均速度=位移/时间(矢量)，平均速率=路程/时间(标量)。瞬时速度大小=瞬时速率。',kp:'平均速度大小≤平均速率。瞬时速度的大小=瞬时速率。',eg:'跑400m一圈用50s：平均速度0，平均速率8m/s',qs:[
+   {q:'A→B→A用10s，AB=20m，平均速度/速率？',o:['0,4','4,4','0,0','4,0 m/s'],a:0,e:'位移0→速度0；路程40m→速率4m/s。'},
+   {q:'速度表显示的是？',o:['平均速度','瞬时速度','平均速率','位移'],a:1,e:'瞬时速度。'},
+   {q:'单向直线100m/20s，平均速度大小？',o:['不确定','5','>5','<5 m/s'],a:1,e:'100/20=5m/s。'}]},
+  {t:'加速度',ic:'⚡',c:'a=Δv/Δt，矢量，方向与Δv相同。a与v同向→加速，反向→减速。',kp:'【必考】a大≠v大；a=0≠v=0。',eg:'a与v同向加速\na与v反向减速',qs:[
+   {q:'加速度很大说明？',o:['速度大','速度变化快','一定加速','一定减速'],a:1,e:'a=速度变化率。'},
+   {q:'a与v反向时？',o:['加速','减速','匀速','不确定'],a:1,e:'减速运动。'},
+   {q:'关于a错误的是？',o:['a是矢量','a方向=Δv方向','a方向=v方向','匀变速a不变'],a:2,e:'a方向与Δv相同。'}]},
+  {t:'匀变速四大公式',ic:'📐',c:'①v=v₀+at ②x=v₀t+½at² ③v²-v₀²=2ax ④x=(v₀+v)t/2',kp:'五量(v₀,v,a,x,t)知三求二。不涉及x用①，不涉及v用②，不涉及t用③。',eg:'v₀=2,a=1,t=3→v=5, x=10.5m',qs:[
+   {q:'v₀=3,a=2,t=4→v?',o:['5','8','11','24 m/s'],a:2,e:'3+8=11m/s。'},
+   {q:'v₀=0,a=2,x=16→t?',o:['2s','4s','8s','16s'],a:1,e:'16=t²→t=4s。'},
+   {q:'v₀=10,v=30,x=80→a?',o:['2.5','5','7.5','10 m/s²'],a:1,e:'800=160a→a=5。'}]},
+  {t:'刹车陷阱',ic:'🛑',c:'先判停下时间t₀=v₀/|a|。若t>t₀，t₀后位移=0(已停)。',kp:'【经典陷阱】直接用x=v₀t+½at²，车可能早停了！',eg:'v₀=20,a=-5,t=6s→t₀=4s<6s，前4s位移40m',qs:[
+   {q:'20m/s刹车a=5，4s内位移？',o:['80m','40m','60m','20m'],a:1,e:'t₀=4s正好停，x=40m。80是陷阱。'},
+   {q:'15m/s刹车a=3，8s内位移？',o:['37.5m','120m','60m','75m'],a:0,e:'t₀=5s<8s，x=37.5m。'},
+   {q:'反应0.5s,20m/s,刹车a=5总位移？',o:['40m','50m','60m','70m'],a:1,e:'10+40=50m。'}]},
+  {t:'自由落体',ic:'🍎',c:'v₀=0仅受重力。v=gt,h=½gt²,v²=2gh。g≈10m/s²。',kp:'连续相等时间位移比=1:3:5:7…',eg:'1s:5m,2s:15m,3s:25m',qs:[
+   {q:'第1秒5m，第3秒？',o:['15m','25m','45m','5m'],a:1,e:'1:3:5→25m。'},
+   {q:'125m落地时间？',o:['3s','5s','10s','12.5s'],a:1,e:'125=5t²→t=5s。'},
+   {q:'自由落体？',o:['v∝t','v∝x','x∝t','a增大'],a:0,e:'v=gt。'}]},
+  {t:'竖直上抛',ic:'🚀',c:'上升匀减速，最高v=0，下降自由落体。对称性。',kp:'t上=t下=v₀/g。同高度速度等大反向。',eg:'v₀=20→t上=2s,H=20m,t总=4s',qs:[
+   {q:'20m/s到最高点时间？',o:['1s','2s','4s','0.5s'],a:1,e:'20/10=2s。'},
+   {q:'最高点？',o:['v=0,a=0','v=0,a=g','v≠0,a=0','v最大'],a:1,e:'v=0,a=g。'},
+   {q:'v₀=30落回原处v？',o:['0','15','30','60 m/s'],a:2,e:'对称性，大小=初速。'}]},
+  {t:'打点计时器',ic:'📝',c:'Δx=aT²。连续相等时间位移差恒定。逐差法减小误差。',kp:'【实验必考】a=Δx/T²。计数点T常取0.1s。',eg:'3.2,9.6mm→Δx=6.4mm→a=0.64m/s²',qs:[
+   {q:'计数点间隔通常取几个点？',o:['1','5','10','100'],a:1,e:'5×0.02=0.1s。'},
+   {q:'6,10,14mm(T=0.1s)a?',o:['0.4','4','0.04','40 m/s²'],a:0,e:'Δx=4mm→a=0.4。'},
+   {q:'Δx不完全相等原因？',o:['非匀变速','测量误差','计时器不准','以上都是'],a:1,e:'偶然误差。'}]},
+  {t:'x-t图像',ic:'📈',c:'斜率=速度。水平→静止，斜线→匀速，曲线→变速。交点→相遇。',kp:'x-t图不是轨迹！斜率正负=速度方向。',eg:'水平静止/上斜正匀速/下斜反匀速',qs:[
+   {q:'x-t斜率增大→？',o:['加速','减速','匀速','静止'],a:0,e:'斜率=速度增大→加速。'},
+   {q:'两x-t线交点→？',o:['速度同','加速度同','相遇','同时出发'],a:2,e:'同时同位→相遇。'},
+   {q:'x-t平行t轴→？',o:['匀速','静止','匀加速','不确定'],a:1,e:'斜率0→静止。'}]},
+  {t:'v-t图像',ic:'📊',c:'斜率=加速度，面积=位移。t轴上正下负。',kp:'【必考】v-t面积=位移！',eg:'梯形面积=(v₀+v)t/2=位移',qs:[
+   {q:'v-t面积=？',o:['速度变化','加速度','位移','路程'],a:2,e:'面积=位移。'},
+   {q:'v-t在t轴下且下降→？',o:['正向加速','正向减速','反向加速','反向减速'],a:2,e:'v负且绝对值增→反向加速。'},
+   {q:'过原点斜线→？',o:['匀速','匀加速(v₀=0)','匀减速','变加速'],a:1,e:'v₀=0匀加速。'}]},
+  {t:'追及相遇',ic:'🏃',c:'同位置=相遇。速度相等时距离取极值。',kp:'后者v<前者距离↑；后者v>前者距离↓。',eg:'甲10匀速,乙a=2追→10t=t²,t=10s',qs:[
+   {q:'后者v=前者v时？',o:['相遇','距离最远','距离最近','任意'],a:1,e:'距离取极值。'},
+   {q:'甲10m/s,乙a=2追何时追上？',o:['5s','10s','15s','20s'],a:1,e:'t=10s。'},
+   {q:'v-t交点→？',o:['相遇','速度同','加速度同','追上'],a:1,e:'速度相同。'}]},
+ ],
+ boss:{t:'力学守护者',ic:'🐉',qs:[
+  {q:'匀加速第2秒6m第5秒12m→v₀?',o:['1','2','3','4 m/s'],a:2,e:'1.5a+v₀=6,4.5a+v₀=12→a=2,v₀=3。'},
+  {q:'v-t减速的是？',o:['v>0上升','v>0下降','v<0下降','水平'],a:1,e:'v>0且减小→减速。'},
+  {q:'地球公转→质点？',o:['不能太大','不能自转','可以轨道>>半径','可以球形'],a:2,e:'可视为质点。'},
+  {q:'东4m西7m位移？',o:['11m东','3m西','-3m(西)','11m西'],a:2,e:'-3m=3m西。'},
+  {q:'30m/s,100m障碍最小a?',o:['3','4.5','5','9 m/s²'],a:1,e:'900=200a→4.5。'},
+  {q:'加速上升电梯？',o:['失重','超重','正常','完全失重'],a:1,e:'a向上→超重。'},
+  {q:'打点6.4,12.8,19.2mm→？',o:['匀速','匀加速','匀减速','变加速'],a:1,e:'Δx恒定→匀加速。'},
+  {q:'自由落体错的是？',o:['v₀=0','a恒定','质量不同a同','h∝t'],a:3,e:'h∝t²。'},
+  {q:'s-t交点→？',o:['速度同','加速度同','相遇','同时出发'],a:2,e:'相遇。'},
+  {q:'惯性取决于？',o:['速度','受力','质量','位置'],a:2,e:'只取决于质量。'}]}});
+
+// ── 世界2 相互作用·力 (必修一§3) ──
+CH.push({id:'w2',world:'巨石山谷',name:'相互作用·力',icon:'💪',
+ nodes:[
+  {t:'重力与重心',ic:'⬇️',c:'重力G=mg，方向竖直向下。重心位置与质量分布和形状有关，不一定在物体上。',kp:'【易错】重力方向是"竖直向下"不是"垂直向下"。重心可在物体外（如圆环、弯尺）。',eg:'圆环重心在圆心（物体外）\n均匀球重心在球心',qs:[
+   {q:'重力方向是？',o:['垂直向下','竖直向下','指向地心','水平'],a:1,e:'竖直向下（垂直水平面），不严格指向地心。'},
+   {q:'关于重心正确的是？',o:['一定在物体上','一定在几何中心','可在物体外','与质量分布无关'],a:2,e:'圆环重心在圆心，物体外。'},
+   {q:'同一物体从赤道移到北极，重力如何？',o:['不变','变小','变大','为零'],a:2,e:'重力随g变化，两极g大，重力大。'}]},
+  {t:'弹力与胡克定律',ic:'🔗',c:'弹力方向垂直于接触面（支持力/压力），轻绳拉力沿绳指向收缩方向。胡克定律F=kx。',kp:'【易错】绳只能拉不能压；轻杆可拉可压可弯。胡克定律x是形变量，不是总长。',eg:'弹簧伸长2cm，k=100N/m→F=2N',qs:[
+   {q:'轻绳对物体的作用？',o:['只能拉','只能压','可拉可压','无作用'],a:0,e:'绳只能提供拉力。'},
+   {q:'弹簧k=200N/m,形变量3cm→弹力？',o:['3N','4N','5N','6N'],a:3,e:'F=kx=200×0.03=6N。'},
+   {q:'关于弹力方向正确的是？',o:['总是竖直向上','垂直于接触面','总是水平','沿运动方向'],a:1,e:'面面接触时垂直于接触面。'}]},
+  {t:'摩擦力',ic:'🧲',c:'静摩擦：0<f≤f_max，方向与相对运动趋势相反。滑动摩擦f=μN，方向与相对滑动方向相反。',kp:'【重点】静摩擦力大小由平衡条件决定，不是f=μN！f_max才与正压力相关。',eg:'推箱子没推动：静摩擦=推力\n推动后：滑动摩擦f=μN',qs:[
+   {q:'推物体未动，摩擦力？',o:['滑动摩擦','静摩擦等于推力','静摩擦=μmg','无摩擦'],a:1,e:'静止平衡，静摩擦=推力。'},
+   {q:'滑动摩擦力大小？',o:['与速度成正比','与正压力成正比','与接触面积成正比','与重力成正比'],a:1,e:'f=μN。'},
+   {q:'人走路前进的驱动力是？',o:['重力','支持力','地面静摩擦','空气阻力'],a:2,e:'脚向后蹬，地面给人向前的静摩擦力。'}]},
+  {t:'力的合成与分解',ic:'➡️',c:'平行四边形定则。合力范围：|F₁-F₂|≤F≤F₁+F₂。分解是合成的逆运算。',kp:'【必记】两力夹角90°→F合=√(F₁²+F₂²)；夹角不变时两力同向合力最大，反向最小。',eg:'3N和4N垂直→合力5N\n3N和4N同向→7N，反向→1N',qs:[
+   {q:'3N、4N垂直，合力？',o:['3N','4N','5N','7N'],a:2,e:'√(9+16)=5N。'},
+   {q:'3N和4N合力范围？',o:['1~7N','0~7N','1~5N','3~4N'],a:0,e:'|4-3|~4+3=1~7N。'},
+   {q:'三个力3N、4N、5N，最小合力？',o:['0','1N','2N','12N'],a:0,e:'任意两力之和≥第三力可构成平衡，最小为0。'}]},
+  {t:'共点力平衡',ic:'⚖️',c:'物体平衡条件：合力为零。三力平衡时，任意两力的合力与第三力等大反向。',kp:'【方法】正交分解：建立坐标系→分解力→两方向分别列平衡方程。',eg:'斜面上的物体静止：重力、支持力、摩擦力合力为0',qs:[
+   {q:'物体平衡的条件是？',o:['速度为零','加速度为零','合力为零','静止'],a:2,e:'合力为零即平衡。匀速运动也是平衡。'},
+   {q:'三力平衡，其中两力的合力？',o:['为零','与第三力等大同向','与第三力等大反向','无法确定'],a:2,e:'平衡要求合力零，故两力合力=第三力反向。'},
+   {q:'正交分解的关键是？',o:['选斜坐标系','沿力方向建轴','选合适坐标轴使力尽量落在轴上','随机建轴'],a:2,e:'让尽量多的力落在坐标轴上可简化计算。'}]},
+  {t:'动态平衡与受力分析',ic:'🔄',c:'动态平衡：物体缓慢运动时，每一时刻都接近平衡状态。常用图解法或解析法分析力变化。',kp:'【技巧】三力动态平衡：一力恒定、一力方向不变、第三力方向变化→用矢量三角形。',eg:'挡板缓慢抬起，球受重力、斜面支持力、挡板弹力，动态分析各力变化',qs:[
+   {q:'受力分析的顺序一般是？',o:['先摩擦后重力','重力→弹力→摩擦力→其他','随便','只看接触力'],a:1,e:'重力→接触力(弹力、摩擦)→其他力，避免漏力。'},
+   {q:'动态平衡中物体处于？',o:['一直静止','缓慢移动、每时刻近似平衡','加速运动','匀加速'],a:1,e:'缓慢过程，可视为一系列平衡态。'},
+   {q:'三力平衡，一力方向不变另一力方向变化时用？',o:['正交分解','矢量三角形法','牛顿第二定律','动能定理'],a:1,e:'矢量三角形动态分析法最直观。'}]},
+ ],
+ boss:{t:'岩石巨灵',ic:'🗿',qs:[
+  {q:'3N、4N合力最大最小？',o:['7N,1N','7N,0','5N,1N','5N,0'],a:0,e:'同向7N，反向1N。'},
+  {q:'弹簧k=100N/m形变5cm弹力？',o:['5N','50N','500N','0.5N'],a:0,e:'F=kx=100×0.05=5N。'},
+  {q:'斜面上静止的物体摩擦方向？',o:['沿斜面向下','沿斜面向上','竖直向上','垂直斜面'],a:1,e:'趋势下滑，摩擦沿斜面向上。'},
+  {q:'关于静摩擦正确的是？',o:['f=μN','f=推力','随外力变化','恒为0'],a:2,e:'静摩擦随外力改变以保持平衡。'},
+  {q:'两力夹角增大，合力如何变化（大小不变的两力）？',o:['增大','减小','不变','先增后减'],a:1,e:'夹角越大合力越小。'},
+  {q:'绳子和杆的区别？',o:['相同','绳可拉可压','杆可拉可压','都只能拉'],a:2,e:'绳只能拉，杆可拉可压。'},
+  {q:'物体匀速直线运动时？',o:['不受力','合力为零','合力恒定不为零','加速度很大'],a:1,e:'匀速→a=0→合力为零（平衡）。'},
+  {q:'重心下列说法对的是？',o:['必在物体上','与质量分布有关','在几何中心','与形状无关'],a:1,e:'重心与质量分布、形状都有关。'},
+  {q:'摩擦力的方向？',o:['总与运动方向相反','与相对运动(趋势)方向相反','总与运动方向相同','竖直向上'],a:1,e:'与相对运动或趋势方向相反。'},
+  {q:'5N和5N夹角120°，合力？',o:['10N','5N','0','2.5N'],a:1,e:'两等大力夹角120°，合力等于分力=5N。'}]}});
+
+// ── 世界3 牛顿运动定律 (必修一§4) ──
+CH.push({id:'w3',world:'牛顿神殿',name:'牛顿运动定律',icon:'🍏',
+ nodes:[
+  {t:'牛顿第一定律与惯性',ic:'🌌',c:'一切物体总保持匀速直线运动或静止状态，除非受外力作用。惯性是物体固有属性，只与质量有关。',kp:'【必考】惯性大小只看质量！与速度、受力、位置无关。',eg:'大卡车比自行车难刹车（质量大→惯性大）',qs:[
+   {q:'惯性大小取决于？',o:['速度','受力','质量','位置'],a:2,e:'只与质量有关。'},
+   {q:'关于惯性错误的是？',o:['物体固有属性','与质量有关','速度越大惯性越大','太空物体也有惯性'],a:2,e:'惯性与速度无关。'},
+   {q:'牛顿第一定律说明？',o:['力是维持运动的原因','力是改变运动状态的原因','物体永远静止','运动需要力'],a:1,e:'力不是维持运动而是改变运动状态的原因。'}]},
+  {t:'牛顿第二定律',ic:'⚙️',c:'F=ma。加速度方向与合外力方向相同。加速度与合力成正比，与质量成反比。',kp:'【核心】F是合力！方向与a相同。瞬时性：力变a立即变。',eg:'m=2kg,F=6N→a=3m/s²',qs:[
+   {q:'F=6N,m=2kg,a?',o:['2','3','6','12 m/s²'],a:1,e:'a=F/m=3。'},
+   {q:'加速度方向与什么相同？',o:['速度方向','位移方向','合外力方向','质量方向'],a:2,e:'a与合力F同向。'},
+   {q:'合外力为零时？',o:['速度为零','加速度为零','静止','匀速圆周运动'],a:1,e:'a=F/m=0，做匀速直线或静止。'}]},
+  {t:'牛顿第三定律',ic:'🔄',c:'作用力与反作用力：等大、反向、共线、作用在不同物体、同时产生同时消失、性质相同。',kp:'【易错】作用力反作用力作用在两个物体上，不能求合力！与平衡力不同（同一物体上）。',eg:'人推墙，墙也推人（等大反向）\n鸡蛋碰石头，两者受力一样大',qs:[
+   {q:'作用力反作用力的特点？',o:['作用同一物体','可求合力','作用不同物体','大小不等'],a:2,e:'作用在不同物体上，不能合成。'},
+   {q:'鸡蛋碰石头，鸡蛋碎，说明？',o:['蛋受力大','石头受力大','两者受力一样大','石头发力大'],a:2,e:'作用力=反作用力，但蛋承受力弱。'},
+   {q:'作用力与平衡力的区别？',o:['完全相同','作用物体不同','方向不同','大小不同'],a:1,e:'作用力在不同物体上，平衡力在同一物体上。'}]},
+  {t:'超重与失重',ic:'🛗',c:'超重：N>mg，加速度向上。失重：N<mg，加速度向下。完全失重：N=0，a=g向下。',kp:'【易错】超重失重看加速度方向，与运动方向无关！加速下降(a向下)=失重。',eg:'电梯加速上升→超重\n电梯加速下降→失重\n自由落体→完全失重',qs:[
+   {q:'加速上升的电梯中的人？',o:['超重','失重','完全失重','正常'],a:0,e:'a向上→N>mg→超重。'},
+   {q:'完全失重的条件是？',o:['速度为零','a=g向下','a=0','静止'],a:1,e:'a=g向下，N=0。'},
+   {q:'减速下降的电梯中的人？',o:['超重','失重','正常','完全失重'],a:0,e:'减速下降a向上→超重。'}]},
+  {t:'动力学两类问题',ic:'🧮',c:'第一类：已知力求运动（F=ma→a→运动学公式）。第二类：已知运动求力（运动学→a→F=ma）。',kp:'【解题模板】受力分析→求合力→a=F/m→用运动学公式求v、x、t。',eg:'物体受拉力在粗糙水平面加速：先求合力F-f=ma',qs:[
+   {q:'已知力求运动的第一步？',o:['用运动公式','求加速度a=F/m','求位移','求时间'],a:1,e:'先由F=ma求a，再运动学。'},
+   {q:'牛二定律把力和什么联系起来？',o:['速度','位移','加速度','时间'],a:2,e:'F=ma联系力和加速度，加速度桥接运动学。'},
+   {q:'已知运动求力的思路？',o:['先求a再由a求F','直接求F','先求速度','先求位移'],a:0,e:'运动学→a→F=ma求力。'}]},
+  {t:'连接体问题',ic:'🔗',c:'多个物体相互作用的系统。整体法：忽略内力，求整体加速度。隔离法：单独分析某物体求内力。',kp:'【技巧】求加速度用整体法，求内力(相互作用力)用隔离法。加速度相同的连接体优先整体法。',eg:'两木块叠放一起加速：整体求a，隔离求两者间摩擦',qs:[
+   {q:'求系统加速度常用？',o:['隔离法','整体法','都不行','逐体分析'],a:1,e:'整体法忽略内力，简便。'},
+   {q:'求两物体间作用力用？',o:['整体法','隔离法','能量法','图像法'],a:1,e:'隔离其中一个物体分析。'},
+   {q:'连接体加速度相同的前提是？',o:['质量相同','一起运动无相对滑动','速度相同','受力相同'],a:1,e:'无相对运动时加速度相同。'}]},
+ ],
+ boss:{t:'引力之主',ic:'👁️',qs:[
+  {q:'F=10N,m=5kg,a?',o:['0.5','1','2','50 m/s²'],a:2,e:'a=10/5=2。'},
+  {q:'惯性大小取决于？',o:['速度','质量','受力','位置'],a:1,e:'质量。'},
+  {q:'加速下降电梯中的人？',o:['超重','失重','正常','完全失重'],a:1,e:'a向下→失重。'},
+  {q:'作用力反作用力？',o:['作用于同一物体','可求合力','等大反向作用不同物体','大小不等'],a:2,e:'作用在不同物体上。'},
+  {q:'合外力为零时物体？',o:['一定静止','匀速直线或静止','加速','减速'],a:1,e:'平衡状态。'},
+  {q:'牛二定律的F是？',o:['某个力','合力','重力','支持力'],a:1,e:'是合力。'},
+  {q:'鸡蛋碰石头两者受力？',o:['蛋大','石大','一样大','无法比较'],a:2,e:'作用力=反作用力。'},
+  {q:'物体在粗糙面上减速，加速度方向？',o:['向前','向后','向上','向下'],a:1,e:'合力(摩擦)向后→a向后。'},
+  {q:'连接体求内力用？',o:['整体法','隔离法','图像法','无解'],a:1,e:'隔离法。'},
+  {q:'已知运动求力的桥梁是？',o:['速度','位移','加速度','时间'],a:2,e:'加速度a连接运动学和动力学。'}]}});
+
+// ── 世界4 抛体运动 (必修二§5) ──
+CH.push({id:'w4',world:'坠落峡谷',name:'抛体运动',icon:'🎯',
+ nodes:[
+  {t:'曲线运动条件',ic:'🌀',c:'物体做曲线运动的条件：合外力方向与速度方向不在同一直线上。速度方向沿轨迹切线。',kp:'【必考】曲线运动一定是变速运动！速度方向时刻改变。但速率可以不变（如匀速圆周）。',eg:'平抛、圆周运动都是曲线运动\n合外力指向轨迹凹侧',qs:[
+   {q:'做曲线运动的条件？',o:['合力为零','合力与速度共线','合力与速度不共线','速度很大'],a:2,e:'合力与速度不共线→速度方向改变→曲线。'},
+   {q:'曲线运动一定是？',o:['匀速运动','变速运动','加速运动','匀变速'],a:1,e:'速度方向变化→变速运动。'},
+   {q:'曲线运动中速度方向？',o:['沿轨迹切线','指向圆心','恒定','指向合力方向'],a:0,e:'沿切线方向。'}]},
+  {t:'运动的合成分解',ic:'✂️',c:'曲线运动可分解为两个直线运动。分运动具有独立性（互不影响）和等时性（同时进行、同时结束）。',kp:'【方法】分解曲线运动→把复杂运动化为两个简单直线运动。平抛=水平匀速+竖直自由落体。',eg:'小船渡河：船速+水速合成实际航迹',qs:[
+   {q:'分运动的独立性指？',o:['互相影响','互不影响','速度相同','时间不同'],a:1,e:'一个分运动不因另一个是否存在而改变。'},
+   {q:'合运动与分运动的时间？',o:['不同','相同(等时性)','无关','不确定'],a:1,e:'等时性，同时开始同时结束。'},
+   {q:'平抛运动分解为？',o:['两个匀速','水平匀速+竖直自由落体','两个加速','水平加速+竖直匀速'],a:1,e:'水平匀速，竖直自由落体。'}]},
+  {t:'平抛运动',ic:'🏹',c:'水平方向匀速v₀，竖直方向自由落体。t=√(2h/g)，水平位移x=v₀t。落地时间只由高度决定。',kp:'【核心】落地时间只与高度有关，与初速度无关！速度方向tanθ=v_y/v₀=gt/v₀。',eg:'h=20m,t=√(2×20/10)=2s；水平x=v₀×2',qs:[
+   {q:'平抛落地时间取决于？',o:['初速度','高度','质量','水平位移'],a:1,e:'t=√(2h/g)，只与h有关。'},
+   {q:'h=20m(g=10)落地时间？',o:['1s','2s','4s','√2s'],a:1,e:'t=√(40/10)=2s。'},
+   {q:'平抛水平方向做什么运动？',o:['匀速','匀加速','自由落体','减速'],a:0,e:'水平方向不受力→匀速v₀。'}]},
+  {t:'斜抛与类平抛',ic:'📐',c:'斜抛：初速与水平成角θ，分解v₀x=v₀cosθ,v₀y=v₀sinθ。轨迹为抛物线。类平抛：恒力与初速垂直的运动。',kp:'【迁移】类平抛(如带电粒子在匀强电场中)用平抛模型：沿初速匀速+垂直方向匀加速。',eg:'斜向上抛：最高点竖直速度为0，水平速度不变',qs:[
+   {q:'斜抛最高点时？',o:['速度为零','竖直分速度为零','水平分速度为零','加速度为零'],a:1,e:'竖直分速度为0，水平分速度不变。'},
+   {q:'斜抛初速v₀角θ，水平分速度？',o:['v₀sinθ','v₀cosθ','v₀tanθ','v₀'],a:1,e:'v₀x=v₀cosθ。'},
+   {q:'带电粒子垂直进入匀强电场做？',o:['匀速直线','类平抛','圆周','简谐'],a:1,e:'垂直方向匀加速+垂直方向匀速→类平抛。'}]},
+ ],
+ boss:{t:'坠落之神',ic:'🦅',qs:[
+  {q:'平抛落地时间取决于？',o:['v₀','高度','质量','水平位移'],a:1,e:'t=√(2h/g)。'},
+  {q:'曲线运动的条件？',o:['合力为零','合力与v共线','合力与v不共线','v大'],a:2,e:'合力与速度不共线。'},
+  {q:'平抛水平方向？',o:['匀加速','匀速','自由落体','减速'],a:1,e:'匀速。'},
+  {q:'h=45m(g=10)落地时间？',o:['2s','3s','4.5s','9s'],a:1,e:'√(90/10)=3s。'},
+  {q:'曲线运动一定？',o:['匀速','变速','匀变速','加速'],a:1,e:'速度方向变化→变速。'},
+  {q:'斜抛最高点？',o:['v=0','竖直分速=0','水平分速=0','a=0'],a:1,e:'竖直分速度为0。'},
+  {q:'分运动的特点？',o:['互相影响','独立且等时','时间不同','速度相同'],a:1,e:'独立性和等时性。'},
+  {q:'平抛是？',o:['匀速运动','匀变速曲线运动','匀速圆周','简谐'],a:1,e:'加速度恒为g→匀变速曲线运动。'},
+  {q:'v₀=10,h=20(g=10),水平射程？',o:['10m','20m','40m','5m'],a:1,e:'t=2s, x=10×2=20m。'},
+  {q:'曲线运动速度方向？',o:['沿切线','指向圆心','恒定','指向合力'],a:0,e:'沿轨迹切线方向。'}]}});
+
+// ── 世界5 圆周运动 (必修二§6) ──
+CH.push({id:'w5',world:'旋转回廊',name:'圆周运动',icon:'🎡',
+ nodes:[
+  {t:'描述圆周运动的物理量',ic:'🎯',c:'线速度v=2πr/T，角速度ω=2π/T，周期T，频率f=1/T。v=ωr。',kp:'【核心关系】v=ωr=2πr/T。同轴转动角速度相同，皮带传动线速度相同。',eg:'半径大的点线速度大（同轴转动）',qs:[
+   {q:'v=ωr，同轴转动时？',o:['v相同','ω相同','v、ω都相同','T不同'],a:1,e:'同轴各点角速度相同。'},
+   {q:'角速度ω与周期T关系？',o:['ω=2πT','ω=2π/T','ω=T/2π','ω=π/T'],a:1,e:'ω=2π/T。'},
+   {q:'皮带传动两轮边缘？',o:['角速度相同','线速度相同','周期相同','转速相同'],a:1,e:'皮带传动线速度相同。'}]},
+  {t:'向心加速度',ic:'⚡',c:'向心加速度a=v²/r=ω²r，方向始终指向圆心，只改变速度方向不改变大小。',kp:'【易错】匀速圆周运动"匀速"指速率不变，速度方向时刻变化→是变速运动、有加速度。',eg:'a=v²/r，半径越小加速度越大（同v）',qs:[
+   {q:'向心加速度方向？',o:['沿切线','指向圆心','背离圆心','恒定'],a:1,e:'始终指向圆心。'},
+   {q:'匀速圆周运动是？',o:['匀速运动','变速运动','匀加速','静止'],a:1,e:'速度方向变化→变速运动。'},
+   {q:'a=v²/r，同线速度下r越小？',o:['a越小','a越大','a不变','无法判断'],a:1,e:'r越小a越大。'}]},
+  {t:'向心力',ic:'🌀',c:'向心力F=mv²/r=mω²r，由合外力(或其分力)提供，是效果力不是性质力。',kp:'【重点】向心力不是"多出来"的力，而是合力指向圆心的分量。受力分析不要额外画向心力！',eg:'绳系小球：绳拉力提供向心力\n汽车转弯：摩擦力提供向心力',qs:[
+   {q:'向心力由什么提供？',o:['额外增加','合力的径向分量','重力','支持力'],a:1,e:'是效果力，由合力提供。'},
+   {q:'汽车水平转弯向心力由？',o:['重力','支持力','摩擦力','牵引力'],a:2,e:'水平方向摩擦力提供。'},
+   {q:'F=mv²/r，同r速度增大2倍，F变为？',o:['2倍','4倍','不变','一半'],a:1,e:'F∝v²，变为4倍。'}]},
+  {t:'水平面圆周运动',ic:'🔄',c:'水平面内转弯、圆锥摆。向心力在水平方向，竖直方向力平衡。',kp:'【模型】圆锥摆：拉力竖直分量=重力，水平分量=向心力。tanθ=v²/(rg)。',eg:'火车拐弯外轨高于内轨，支持力与重力的合力提供向心力',qs:[
+   {q:'圆锥摆绳拉力竖直分量等于？',o:['向心力','重力','m v²/r','0'],a:1,e:'竖直平衡，等于重力。'},
+   {q:'汽车转弯速度过大时？',o:['安全','向外侧滑(离心)','向内侧滑','匀速'],a:1,e:'所需向心力超过最大静摩擦→离心。'},
+   {q:'火车转弯外轨高于内轨是为了？',o:['美观','用重力分力提供部分向心力','增大摩擦','减小速度'],a:1,e:'减小对外轨的挤压。'}]},
+  {t:'竖直面圆周运动临界',ic:'🎢',c:'绳模型：最高点v≥√(gR)（只能提供拉力）。杆模型：最高点v≥0（可支撑）。',kp:'【必考】绳(或轨道内侧)最高点最小速度√(gR)；杆(或管道)最高点最小速度0。',eg:'过山车最高点不掉下：mv²/R=mg→v=√(gR)',qs:[
+   {q:'绳系小球在竖直面最高点不掉下最小速度？',o:['0','√(gR)','√(2gR)','2√(gR)'],a:1,e:'v=√(gR)时绳拉力=0，恰好不掉下。'},
+   {q:'轻杆连接小球最高点最小速度？',o:['0','√(gR)','√(2gR)','无限大'],a:0,e:'杆可支撑，最高点v可为0。'},
+   {q:'过山车最高点临界条件是？',o:['N=mg','N=0即重力提供向心力','v=0','a=0'],a:1,e:'N=0时mg=mv²/R→v=√(gR)。'}]},
+ ],
+ boss:{t:'旋转之主',ic:'🌪️',qs:[
+  {q:'同轴转动各点？',o:['v相同','ω相同','a相同','T不同'],a:1,e:'角速度相同。'},
+  {q:'向心加速度方向？',o:['切线','指向圆心','背离','恒定'],a:1,e:'指向圆心。'},
+  {q:'汽车水平转弯向心力由？',o:['重力','摩擦力','支持力','牵引力'],a:1,e:'摩擦力。'},
+  {q:'绳模型最高点最小速度？',o:['0','√(gR)','√(2gR)','mg'],a:1,e:'√(gR)。'},
+  {q:'匀速圆周运动是？',o:['匀速','变速','匀加速','静止'],a:1,e:'速度方向变→变速。'},
+  {q:'v=ωr，皮带传动边缘？',o:['ω相同','v相同','a相同','T相同'],a:1,e:'线速度相同。'},
+  {q:'F=mv²/r，v变2倍F变？',o:['2倍','4倍','不变','一半'],a:1,e:'F∝v²→4倍。'},
+  {q:'杆模型最高点最小速度？',o:['0','√(gR)','√(2gR)','mg'],a:0,e:'杆可支撑，v可为0。'},
+  {q:'向心力是什么性质的力？',o:['性质力','效果力','重力','弹力'],a:1,e:'效果力，由合力提供。'},
+  {q:'ω=2π/T，T=0.5s时ω=？',o:['π','2π','4π','π/2 rad/s'],a:2,e:'ω=2π/0.5=4π。'}]}});
+
+// ── 世界6 万有引力与航天 (必修二§7) ──
+CH.push({id:'w6',world:'星辰之间',name:'万有引力与航天',icon:'🪐',
+ nodes:[
+  {t:'开普勒三定律',ic:'🛰️',c:'①所有行星绕太阳做椭圆运动，太阳在焦点。②面积定律：相等时间扫过相等面积。③T²/a³=k(常数)。',kp:'【重点】第三定律T²∝a³，对同一中心天体k相同。可求周期、轨道半径比例。',eg:'近地卫星与远地卫星：T²∝r³',qs:[
+   {q:'开普勒第三定律T²/a³=k，k取决于？',o:['行星质量','中心天体质量','行星速度','轨道半径'],a:1,e:'k只与中心天体有关。'},
+   {q:'行星轨道的形状？',o:['正圆','椭圆','抛物线','双曲线'],a:1,e:'椭圆，太阳在一个焦点。'},
+   {q:'面积定律说明行星？',o:['速度不变','近日点快远日点慢','匀速','静止'],a:1,e:'近日点速度快(半径小)。'}]},
+  {t:'万有引力定律',ic:'🍎',c:'F=Gm₁m₂/r²，G=6.67×10⁻¹¹N·m²/kg²。与两物体质量乘积成正比，距离平方成反比。',kp:'【核心】G是普适常量，卡文迪许扭秤测出。r是两质点距离(均匀球用球心距)。',eg:'双星系统：两星以质心为中心转动，万有引力提供向心力',qs:[
+   {q:'万有引力与距离的关系？',o:['正比','平方正比','平方反比','无关'],a:2,e:'F∝1/r²。'},
+   {q:'G的测定者是？',o:['牛顿','伽利略','卡文迪许','开普勒'],a:2,e:'卡文迪许扭秤实验。'},
+   {q:'距离变为原来2倍，引力变为？',o:['2倍','4倍','1/2','1/4'],a:3,e:'F∝1/r²→1/4。'}]},
+  {t:'三个宇宙速度',ic:'🚀',c:'第一宇宙速度7.9km/s(环绕速度)，第二11.2km/s(逃逸速度)，第三16.7km/s(飞出太阳系)。',kp:'【必记】第一宇宙速度是近地卫星环绕速度，也是最小发射速度。v₁=√(gR)=√(GM/R)≈7.9km/s。',eg:'发射卫星速度需≥7.9km/s',qs:[
+   {q:'第一宇宙速度是？',o:['7.9km/s','11.2km/s','16.7km/s','3km/s'],a:0,e:'7.9km/s，近地环绕速度。'},
+   {q:'第二宇宙速度意义？',o:['绕地球','脱离地球引力','飞出太阳系','进入轨道'],a:1,e:'11.2km/s，脱离地球。'},
+   {q:'第一宇宙速度也是？',o:['最大发射速度','最小发射速度','最大环绕速度','最大运行速度'],a:1,e:'也是最小发射速度、最大环绕速度。'}]},
+  {t:'人造卫星',ic:'📡',c:'卫星由万有引力提供向心力：GMm/r²=mv²/r=mω²r=m(4π²/T²)r。v=√(GM/r)，T=2π√(r³/GM)。',kp:'【结论】轨道越高→v越小、T越大、a越小。同步卫星：T=24h，在赤道上方，高度约36000km。',eg:'同步卫星只能定点在赤道上空固定高度',qs:[
+   {q:'卫星轨道速度v=√(GM/r)，r越大v？',o:['越大','越小','不变','先增后减'],a:1,e:'r越大v越小。'},
+   {q:'同步卫星周期？',o:['12h','24h','1个月','1年'],a:1,e:'与地球自转相同24h。'},
+   {q:'同步卫星的位置？',o:['任意','赤道上空','极地上空','随纬度变'],a:1,e:'必须在赤道上方。'}]},
+  {t:'变轨问题',ic:'🔧',c:'低轨到高轨需加速（做离心运动），高轨到低轨需减速。同一点处无论哪条轨道加速度相同（都由引力产生）。',kp:'【易错】同一位置不同轨道卫星加速度相同(a=GM/r²)；但速度不同(轨道越高速度越小，但变轨时需加速)。',eg:'卫星从轨道1(低)到轨道2(高)：在交点处加速',qs:[
+   {q:'卫星从低轨变高轨需？',o:['加速','减速','不变','先减后加'],a:0,e:'加速做离心运动→进入高轨。'},
+   {q:'同一点不同圆轨道卫星加速度？',o:['不同','相同','轨道高的大','轨道低的大'],a:1,e:'a=GM/r²，同r同a。'},
+   {q:'卫星从高轨回收需？',o:['加速','减速','不变','无法'],a:1,e:'减速做向心运动→降低轨道。'}]},
+ ],
+ boss:{t:'星辰领主',ic:'🌌',qs:[
+  {q:'万有引力与距离？',o:['正比','平方反比','反比','无关'],a:1,e:'F∝1/r²。'},
+  {q:'第一宇宙速度？',o:['7.9km/s','11.2km/s','16.7km/s','3km/s'],a:0,e:'7.9km/s。'},
+  {q:'同步卫星周期？',o:['12h','24h','1月','1年'],a:1,e:'24h。'},
+  {q:'卫星轨道越高线速度？',o:['越大','越小','不变','先增后减'],a:1,e:'v=√(GM/r)，r大v小。'},
+  {q:'低轨变高轨需？',o:['加速','减速','不变','停车'],a:0,e:'加速离心。'},
+  {q:'G的测定者？',o:['牛顿','卡文迪许','伽利略','开普勒'],a:1,e:'卡文迪许。'},
+  {q:'开普勒第三定律T²/a³=k，k取决于？',o:['行星','中心天体','速度','半径'],a:1,e:'中心天体质量。'},
+  {q:'同一点不同轨道加速度？',o:['不同','相同','轨道高大','轨道低大'],a:1,e:'a=GM/r²。'},
+  {q:'同步卫星位置？',o:['任意','赤道上空','极地上空','随纬度'],a:1,e:'赤道上空。'},
+  {q:'距离2倍引力变？',o:['2倍','4倍','1/2','1/4'],a:3,e:'1/r²→1/4。'}]}});
+
+// ── 世界7 机械能守恒 (必修二§8) ──
+CH.push({id:'w7',world:'能量圣殿',name:'机械能守恒',icon:'⚡',
+ nodes:[
+  {t:'功与功率',ic:'🔨',c:'功W=Fscosθ(θ为力与位移夹角)。功率P=W/t=Fv(平均)，瞬时P=Fv。θ=90°不做功。',kp:'【重点】正功(θ<90°)、负功(θ>90°)、不做功(θ=90°)。功率是做功快慢。',eg:'W=100N×5m×cos60°=250J\nP=Fv，速度越大功率越大',qs:[
+   {q:'F=100N,s=5m,θ=60°，功？',o:['500J','250J','433J','0'],a:1,e:'W=100×5×0.5=250J。'},
+   {q:'功率表示？',o:['做功多少','做功快慢','力大小','能量'],a:1,e:'做功快慢。'},
+   {q:'力与位移垂直时做功？',o:['最大','零','负','正'],a:1,e:'cos90°=0→不做功。'}]},
+  {t:'动能定理',ic:'🎯',c:'合外力做的功等于动能变化：W合=ΔEk=½mv²-½mv₀²。适用于所有运动(不需匀变速)。',kp:'【万能公式】动能定理适用一切过程！只需初末状态和总功，不必关心中间细节。',eg:'物体从静止下落,h=2m,m=1kg：W=20J=Ek→v=√40',qs:[
+   {q:'动能定理W合=？',o:['½mv²','ΔEk','mgh','Fv'],a:1,e:'W合=ΔEk。'},
+   {q:'动能定理适用？',o:['只有匀变速','只有直线','所有运动','只有保守力'],a:2,e:'所有运动过程。'},
+   {q:'m=1kg物体从静止受合力2N移动5m，末动能？',o:['2J','5J','10J','25J'],a:2,e:'W=Fs=2×5=10J=Ek。'}]},
+  {t:'势能',ic:'⛰️',c:'重力势能Ep=mgh(相对参考面)。弹性势能Ep=½kx²。势能是系统共有的，与参考面选择有关。',kp:'【注意】重力做功=重力势能减小量，W=Ep₁-Ep₂。重力做功与路径无关，只与高度差有关。',eg:'物体从高h落到地面：重力做功mgh，势能减少mgh',qs:[
+   {q:'重力势能Ep=？',o:['mgh','½mv²','½kx²','mg/v'],a:0,e:'Ep=mgh。'},
+   {q:'重力做功与什么有关？',o:['路径','高度差','速度','时间'],a:1,e:'只与高度差有关，与路径无关。'},
+   {q:'弹簧弹性势能？',o:['kx','½kx','½kx²','kx²'],a:2,e:'Ep=½kx²。'}]},
+  {t:'机械能守恒定律',ic:'💎',c:'只有重力(或弹力)做功时，动能和势能相互转化，机械能总量保持不变。Ek₁+Ep₁=Ek₂+Ep₂。',kp:'【条件】只有重力/弹力做功！有摩擦或其他力做功则机械能不守恒(用动能定理或能量守恒)。',eg:'自由落体、光滑斜面、单摆→机械能守恒\n有摩擦→不守恒',qs:[
+   {q:'机械能守恒的条件？',o:['只受重力','只有重力/弹力做功','合力为零','速度不变'],a:1,e:'只有重力弹力做功。'},
+   {q:'光滑斜面下滑物体？',o:['机械能守恒','不守恒','动能守恒','势能守恒'],a:0,e:'只有重力做功→守恒。'},
+   {q:'有摩擦时机械能？',o:['守恒','转化为内能减少','增加','不变'],a:1,e:'摩擦生热，机械能减少。'}]},
+  {t:'功能关系',ic:'🔗',c:'除重力弹力外其他力做的功=机械能变化：W其他=ΔE机械。所有力做功=动能变化(动能定理)。',kp:'【综合】重力/弹力做功→势能变化；其他力做功→机械能变化；合力做功→动能变化。',eg:'物体在粗糙面滑动：W摩擦=机械能减少量（转化为热）',qs:[
+   {q:'除重力弹力外的力做功=？',o:['动能变化','机械能变化','势能变化','功'],a:1,e:'W其他=ΔE机械。'},
+   {q:'摩擦力做功使机械能？',o:['增加','减少','不变','守恒'],a:1,e:'摩擦生热，机械能转化为内能。'},
+   {q:'合力做功等于？',o:['机械能变化','动能变化','势能变化','零'],a:1,e:'合力功=动能变化(动能定理)。'}]},
+  {t:'能量守恒定律',ic:'♾️',c:'能量既不会凭空产生，也不会凭空消失，只能从一种形式转化为另一种形式，总量保持不变。',kp:'【普适】能量守恒是自然界最普遍规律。机械能、内能、电能等可相互转化但总能量守恒。',eg:'电动机：电能→机械能+内能\n摩擦：机械能→内能',qs:[
+   {q:'能量守恒定律说明能量？',o:['可创造','可消灭','总量守恒','只有机械能'],a:2,e:'总量守恒，形式可转化。'},
+   {q:'摩擦生热是？',o:['机械能消失','机械能转化为内能','产生能量','违反守恒'],a:1,e:'机械能转化为内能，总量守恒。'},
+   {q:'能量守恒是？',o:['有时成立','最普适规律','只对机械','只对封闭'],a:1,e:'自然界最普遍规律。'}]},
+ ],
+ boss:{t:'能量之主',ic:'🔥',qs:[
+  {q:'动能定理W合=？',o:['½mv²','ΔEk','mgh','P'],a:1,e:'W合=ΔEk。'},
+  {q:'机械能守恒条件？',o:['只受重力','只有重力弹力做功','合力零','速度不变'],a:1,e:'只有重力弹力做功。'},
+  {q:'m=2kg静止受合力10N走3m动能？',o:['10J','20J','30J','60J'],a:2,e:'W=10×3=30J=Ek。'},
+  {q:'重力做功？',o:['与路径有关','与高度差有关','与速度有关','恒为零'],a:1,e:'只与高度差有关。'},
+  {q:'光滑斜面下滑机械能？',o:['守恒','减少','增加','不确定'],a:0,e:'只有重力做功→守恒。'},
+  {q:'摩擦生热机械能？',o:['守恒','减少','增加','不变'],a:1,e:'转化为内能。'},
+  {q:'功率表示？',o:['做功多少','做功快慢','能量','力'],a:1,e:'做功快慢，P=Fv。'},
+  {q:'重力势能Ep=？',o:['mgh','½mv²','½kx²','mv'],a:0,e:'mgh。'},
+  {q:'除重力弹力外做功=？',o:['动能变化','机械能变化','零','势能'],a:1,e:'机械能变化。'},
+  {q:'能量守恒定律？',o:['有时成立','最普适','只机械','可创造能量'],a:1,e:'最普遍规律。'}]}});
+
+// ── 世界8 动量守恒 (选必一§1) ──
+CH.push({id:'w8',world:'碰撞战场',name:'动量守恒',icon:'⚔️',
+ nodes:[
+  {t:'动量与冲量',ic:'🎳',c:'动量p=mv(矢量，方向同v)。冲量I=Ft(矢量，方向同F)。单位：动量kg·m/s，冲量N·s。',kp:'【重点】动量是状态量，冲量是过程量。都是矢量，运算遵循平行四边形定则。',eg:'m=2kg,v=3m/s→p=6kg·m/s',qs:[
+   {q:'动量p=？',o:['mv','½mv²','mgh','Ft'],a:0,e:'p=mv。'},
+   {q:'冲量是？',o:['状态量','过程量','标量','能量'],a:1,e:'I=Ft，过程量。'},
+   {q:'动量方向与什么相同？',o:['加速度','速度','合力','位移'],a:1,e:'与速度同向。'}]},
+  {t:'动量定理',ic:'💥',c:'合外力的冲量等于动量变化：I合=Ft=mv₂-mv₁。可用于求平均力或分析缓冲。',kp:'【应用】缓冲(增大作用时间→减小作用力)：跳远沙坑、安全气囊、缓冲包装。',eg:'相同动量变化，作用时间越长，平均力越小(F=Δp/t)',qs:[
+   {q:'动量定理I=？',o:['mv','Δp','½mv²','mgh'],a:1,e:'I=Δp=mv₂-mv₁。'},
+   {q:'缓冲的原理是？',o:['减小动量','增大时间减小力','增大速度','减小质量'],a:1,e:'Δp一定，t增大→F减小。'},
+   {q:'安全气囊的作用？',o:['减小冲量','延长作用时间减小力','减小动量','增加速度'],a:1,e:'延长碰撞时间，减小冲击力。'}]},
+  {t:'动量守恒定律',ic:'⚖️',c:'系统不受外力或合外力为零时，系统总动量保持不变：m₁v₁+m₂v₂=m₁v₁′+m₂v₂′（带撇为碰后速度）。',kp:'【条件】系统合外力为零(或内力远大于外力时可近似)。爆炸、碰撞、反冲都遵循。',eg:'冰面上两人互推：总动量守恒(初为零，互推后仍为零)',qs:[
+   {q:'动量守恒的条件？',o:['系统合外力为零','动能守恒','只受重力','速度不变'],a:0,e:'合外力为零或内力远大于外力。'},
+   {q:'动量守恒的表达式？',o:['p₁=p₂','Σp初=Σp末','mv²=const','F=ma'],a:1,e:'系统总动量初末相等。'},
+   {q:'爆炸瞬间动量？',o:['不守恒','守恒(内力远大于重力)','增大','减小'],a:1,e:'爆炸时间极短，重力冲量可忽略，动量守恒。'}]},
+  {t:'碰撞',ic:'💢',c:'弹性碰撞：动量、动能都守恒。非弹性碰撞：动量守恒，动能减少。完全非弹性：碰后共速，动能损失最大。',kp:'【结论】弹性碰撞v₁′=(m₁-m₂)v₁/(m₁+m₂)；质量相等的弹性碰撞交换速度。',eg:'等质量弹性碰撞→交换速度\n完全非弹性碰撞→共速',qs:[
+   {q:'弹性碰撞守恒的量？',o:['只有动量','动量和动能','只有动能','都不守恒'],a:1,e:'动量和动能都守恒。'},
+   {q:'完全非弹性碰撞特点？',o:['碰后共速','动能守恒','分离','反向'],a:0,e:'碰后共同速度，动能损失最大。'},
+   {q:'等质量弹性正碰后？',o:['交换速度','都停止','同向运动','反向'],a:0,e:'等质量弹性碰撞交换速度。'}]},
+  {t:'反冲与火箭',ic:'🚀',c:'系统内部分裂产生相反运动叫反冲，遵循动量守恒。火箭喷气、章鱼喷水都属于反冲。',kp:'【应用】动量守恒：0=m₁v₁-m₂v₂。火箭速度v与喷气速度、质量比有关(齐奥尔科夫斯基公式)。',eg:'静止小球分裂成两块，动量大小相等、方向相反',qs:[
+   {q:'反冲运动的原理？',o:['牛顿第一','动量守恒','能量守恒','力'],a:1,e:'系统内部分裂，动量守恒。'},
+   {q:'静止物体分裂两块，二者动量？',o:['等大同向','等大反向','不等','都为零'],a:1,e:'初动量为0→末动量和为0→等大反向。'},
+   {q:'火箭飞行原理？',o:['空气推力','喷气反冲','重力','浮力'],a:1,e:'喷出气体的反冲作用。'}]},
+ ],
+ boss:{t:'战场霸主',ic:'⚔️',qs:[
+  {q:'动量p=？',o:['mv','½mv²','Ft','mgh'],a:0,e:'p=mv。'},
+  {q:'动量定理I=？',o:['mv','Δp','½mv²','mgh'],a:1,e:'I=Δp。'},
+  {q:'动量守恒条件？',o:['合力零','系统外力零','动能守恒','速度不变'],a:1,e:'系统合外力为零。'},
+  {q:'弹性碰撞守恒？',o:['只动量','动量和动能','只能量','都不'],a:1,e:'动量和动能都守恒。'},
+  {q:'等质量弹性正碰后？',o:['交换速度','都静止','同向','反向'],a:0,e:'交换速度。'},
+  {q:'完全非弹性碰撞？',o:['碰后共速','分离','动能守恒','反向'],a:0,e:'碰后共速。'},
+  {q:'安全气囊原理？',o:['减小冲量','延长时间减小力','减小动量','增速'],a:1,e:'延长作用时间。'},
+  {q:'反冲原理？',o:['牛顿一','动量守恒','能量守恒','牛二'],a:1,e:'动量守恒。'},
+  {q:'冲量是？',o:['状态量','过程量','标量','能量'],a:1,e:'I=Ft，过程量。'},
+  {q:'爆炸时动量？',o:['不守恒','近似守恒(内力>>重力)','增大','减小'],a:1,e:'内力远大于重力，动量守恒。'}]}});
+
+// ── 世界9 静电场 (必修三§9-10) ──
+CH.push({id:'w9',world:'静电场域',name:'静电场',icon:'⚡',
+ nodes:[
+  {t:'电荷与库仑定律',ic:'➕',c:'同种电荷相斥、异种相吸。库仑定律：真空中两点电荷间作用力F=kq₁q₂/r²，k=9.0×10⁹N·m²/C²。',kp:'【重点】库仑定律只适用于真空中静止的点电荷。距离变为n倍，力变为1/n²。',eg:'两电荷距离加倍→库仑力变为原来的1/4',qs:[
+   {q:'两电荷距离变为原来2倍，库仑力变为？',o:['1/2','1/4','2倍','4倍'],a:1,e:'F∝1/r²，r变2倍→F变1/4。'},
+   {q:'库仑定律适用条件？',o:['任意带电体','真空中的点电荷','只有正电荷','只有同种电荷'],a:1,e:'真空中静止点电荷。'},
+   {q:'同种电荷之间的作用力？',o:['互相吸引','互相排斥','无作用','竖直向下'],a:1,e:'同种相斥，异种相吸。'}]},
+  {t:'电场强度',ic:'🌐',c:'电场强度E=F/q，是矢量，方向规定为正电荷受力方向。点电荷场强E=kQ/r²。单位N/C（=V/m）。',kp:'【必考】E由场源决定，与试探电荷无关。正电荷受力方向即场强方向，负电荷相反。',eg:'点电荷Q在距r处产生 E=kQ/r²',qs:[
+   {q:'电场强度的定义式？',o:['E=F/q','E=q/F','E=Uq','E=qU'],a:0,e:'E=F/q。'},
+   {q:'正电荷在某点受力方向？',o:['与该点场强相同','与场强相反','垂直场强','无关'],a:0,e:'正电荷受力方向即场强方向。'},
+   {q:'点电荷E=kQ/r²，距离2倍场强变？',o:['1/2','1/4','2倍','4倍'],a:1,e:'E∝1/r²→1/4。'}]},
+  {t:'电场线',ic:'〰️',c:'电场线从正电荷出发到负电荷终止（或无穷远）。电场线密处场强大，切线方向为场强方向。电场线不相交。',kp:'【易错】电场线是假想曲线，不是运动轨迹！电场线不相交（否则一点有两个场强方向）。',eg:'点电荷周围电场线呈放射状/汇聚状',qs:[
+   {q:'电场线从哪出发、到哪终止？',o:['负到正','正到负','正到正','负到负'],a:1,e:'从正电荷出发到负电荷终止。'},
+   {q:'电场线密的地方？',o:['场强小','场强大','电势高','无电场'],a:1,e:'越密场强越大。'},
+   {q:'电场线能否相交？',o:['能','不能','有时能','看情况'],a:1,e:'相交则一点有两个场强方向，矛盾。'}]},
+  {t:'电势能与电势',ic:'🔋',c:'电势能Ep=qφ，电势φ是标量。沿电场线方向电势降低。正电荷在电势高处电势能大。',kp:'【核心】沿电场线方向电势降低。正电荷从高电势到低电势，电场力做正功、电势能减小。',eg:'正电荷顺电场线移动→电势降低、电势能减小',qs:[
+   {q:'沿电场线方向电势？',o:['升高','降低','不变','先升后降'],a:1,e:'沿电场线电势降低。'},
+   {q:'正电荷从高电势到低电势，电场力做？',o:['正功','负功','不做功','无法判断'],a:0,e:'正电荷顺场强方向运动，电场力做正功。'},
+   {q:'电势是？',o:['矢量','标量','只有大小无正负','单位N'],a:1,e:'电势是标量，但有正负。'}]},
+  {t:'电势差与等势面',ic:'📊',c:'电势差U=φ₁-φ₂=W/q。等势面与电场线垂直，同一等势面上移动电荷电场力不做功。',kp:'【重点】等势面一定与电场线垂直；电场线由高电势指向低电势。',eg:'沿等势面移动电荷：W=qU=0',qs:[
+   {q:'电势差U=？',o:['φ₁-φ₂','φ₁+φ₂','φ₁×φ₂','Wq'],a:0,e:'U=φ₁-φ₂=W/q。'},
+   {q:'等势面与电场线？',o:['平行','垂直','斜交','重合'],a:1,e:'等势面垂直于电场线。'},
+   {q:'同一等势面上移动电荷，电场力做功？',o:['最大','零','负','正'],a:1,e:'等势面上电势差为0，W=qU=0。'}]},
+  {t:'电容与电容器',ic:'🧊',c:'电容C=Q/U，描述容纳电荷的本领。平行板电容器C=εS/(4πkd)。单位法拉F。',kp:'【易错】接电源时电压U不变；断开电源时电荷Q不变。这是平行板动态分析的关键。',eg:'增大正对面积S→C增大；增大板间距d→C减小',qs:[
+   {q:'电容的定义式？',o:['C=QU','C=Q/U','C=U/Q','C=QU²'],a:1,e:'C=Q/U。'},
+   {q:'平行板增大正对面积，电容？',o:['增大','减小','不变','先增后减'],a:0,e:'C=εS/4πkd，S增大C增大。'},
+   {q:'电容的单位是？',o:['库仑','伏特','法拉','欧姆'],a:2,e:'法拉F。'}]},
+  {t:'带电粒子在电场中加速',ic:'🚀',c:'带电粒子经电压U加速，电场力做功W=qU=½mv²，v=√(2qU/m)。',kp:'【要点】加速过程用动能定理：qU=½mv²-0。电场力做功转化为动能。',eg:'质子经U加速：qU=½mv²',qs:[
+   {q:'带电粒子经电压U加速，动能增加？',o:['qU','q/U','U/q','qU²'],a:0,e:'W=qU=ΔEk。'},
+   {q:'加速后速度v=？',o:['√(2qU/m)','√(qU/m)','2qU/m','qU/m'],a:0,e:'qU=½mv²→v=√(2qU/m)。'},
+   {q:'加速过程中电场力做功？',o:['qU','0','-qU','qU/2'],a:0,e:'W=qU。'}]},
+  {t:'带电粒子在电场中偏转',ic:'🎯',c:'带电粒子垂直进入匀强电场做类平抛运动：沿初速方向匀速，垂直方向匀加速a=qE/m。',kp:'【模型】偏转=类平抛：沿v₀匀速，垂直方向a=qE/m匀加速。y=½at²。',eg:'电子垂直进入平行板电场→抛物线偏转',qs:[
+   {q:'带电粒子垂直进入匀强电场做？',o:['匀速直线','类平抛','匀速圆周','简谐'],a:1,e:'类平抛运动。'},
+   {q:'偏转中沿初速度方向做？',o:['匀速','匀加速','减速','静止'],a:0,e:'该方向不受力→匀速。'},
+   {q:'偏转加速度a=？',o:['qE/m','qE','q/m','E/m'],a:0,e:'a=F/m=qE/m。'}]},
+ ],
+ boss:{t:'电场领主',ic:'⚡',qs:[
+  {q:'库仑力距离2倍变？',o:['1/2','1/4','2倍','4倍'],a:1,e:'F∝1/r²。'},
+  {q:'电场强度定义式？',o:['E=F/q','E=q/F','E=Uq','E=qU'],a:0,e:'E=F/q。'},
+  {q:'电场线从哪出发？',o:['负电荷','正电荷','中点','无穷远'],a:1,e:'正电荷出发。'},
+  {q:'沿电场线方向电势？',o:['升高','降低','不变','先升'],a:1,e:'降低。'},
+  {q:'电容C=？',o:['QU','Q/U','U/Q','QU²'],a:1,e:'C=Q/U。'},
+  {q:'等势面与电场线？',o:['平行','垂直','斜交','重合'],a:1,e:'垂直。'},
+  {q:'带电粒子经U加速，动能增？',o:['qU','q/U','U/q','qU²'],a:0,e:'W=qU。'},
+  {q:'粒子垂直进匀强电场做？',o:['匀速直线','类平抛','匀速圆周','简谐'],a:1,e:'类平抛。'},
+  {q:'点电荷E=kQ/r²，r变2倍E变？',o:['1/2','1/4','2倍','4倍'],a:1,e:'1/4。'},
+  {q:'正电荷从高电势到低电势电场力做？',o:['正功','负功','零','无法判断'],a:0,e:'做正功。'}]}});
+
+// ── 世界10 恒定电流 (必修三§11-12) ──
+CH.push({id:'w10',world:'电路迷宫',name:'恒定电流',icon:'🔌',
+ nodes:[
+  {t:'电流',ic:'🌊',c:'电流I=q/t，表示单位时间通过导体横截面的电荷量。规定正电荷定向移动方向为电流方向。',kp:'【注意】金属导体中自由电子带负电，电子定向移动方向与电流方向相反。',eg:'每秒通过2C电荷→I=2A',qs:[
+   {q:'电流的定义式？',o:['I=q/t','I=t/q','I=qt','I=q²/t'],a:0,e:'I=q/t。'},
+   {q:'电流方向规定为？',o:['电子移动方向','正电荷定向移动方向','任意','负电荷方向'],a:1,e:'正电荷定向移动方向。'},
+   {q:'金属中电子定向移动方向与电流方向？',o:['相同','相反','垂直','无关'],a:1,e:'电子带负电，与电流方向相反。'}]},
+  {t:'欧姆定律与电阻定律',ic:'📏',c:'欧姆定律I=U/R。电阻定律R=ρL/S（ρ电阻率，L长度，S横截面积）。',kp:'【易错】R=ρL/S是决定式（与材料、长度、面积有关）；R=U/I是定义式（R本身不随U、I变化）。',eg:'导线长度2倍→电阻2倍；横截面2倍→电阻1/2',qs:[
+   {q:'欧姆定律I=？',o:['U/R','R/U','UR','U²/R'],a:0,e:'I=U/R。'},
+   {q:'电阻定律R=？',o:['ρL/S','ρS/L','ρLS','L/(ρS)'],a:0,e:'R=ρL/S。'},
+   {q:'导线长度变为2倍，电阻？',o:['不变','2倍','1/2','4倍'],a:1,e:'R∝L→2倍。'}]},
+  {t:'串联与并联',ic:'🔗',c:'串联：电流处处相等，总电压等于各部分之和，总电阻R=R₁+R₂+…。并联：各支路电压相等，总电流等于各支路之和，1/R=1/R₁+1/R₂+…',kp:'【口诀】串联分压、并联分流。串联总电阻大于任一分电阻；并联总电阻小于任一分电阻。',eg:'两电阻串联R总=R₁+R₂',qs:[
+   {q:'串联电路中电流？',o:['各处相等','各处不同','反比分配','任意'],a:0,e:'串联电流处处相等。'},
+   {q:'并联电路中电压？',o:['各支路相等','各处不同','正比分配','为零'],a:0,e:'并联电压相等。'},
+   {q:'两电阻串联，总电阻？',o:['R₁+R₂','R₁R₂/(R₁+R₂)','R₁-R₂','R₁/R₂'],a:0,e:'串联R总=R₁+R₂。'}]},
+  {t:'电功与电功率',ic:'💡',c:'电功W=UIt，电功率P=UI。纯电阻电路P=UI=I²R=U²/R。',kp:'【区分】纯电阻（电炉、灯泡）：电能全转化为内能；非纯电阻（电动机）：电能转化为机械能+内能。',eg:'P=UI，是电路消耗电功率的通用式',qs:[
+   {q:'电功率P=？',o:['UI','U/I','I/U','U²I'],a:0,e:'P=UI。'},
+   {q:'电功W=？',o:['UIt','UI/t','Ut/I','U/(It)'],a:0,e:'W=UIt。'},
+   {q:'纯电阻电路中P还等于？',o:['I²R','IR','I/R','R/I'],a:0,e:'P=I²R=U²/R。'}]},
+  {t:'焦耳定律',ic:'🔥',c:'电流通过电阻产生的热量Q=I²Rt。对纯电阻，电功全部转化为热；对非纯电阻（如电动机），电功>发热。',kp:'【易错】非纯电阻不能用P=U²/R！电动机的P电=UI，发热P热=I²R，机械功率=P电-P热。',eg:'电动机：总功率UI，发热I²R，机械功率UI-I²R',qs:[
+   {q:'焦耳定律Q=？',o:['I²Rt','IRt','I²R/t','U²Rt'],a:0,e:'Q=I²Rt。'},
+   {q:'纯电阻电路中电能？',o:['全部转化为内能','部分转化','不转化','转化为机械能'],a:0,e:'纯电阻电能全变内能。'},
+   {q:'电动机属于？',o:['纯电阻','非纯电阻','绝缘体','电源'],a:1,e:'电动机是非纯电阻用电器。'}]},
+  {t:'闭合电路欧姆定律',ic:'🔌',c:'闭合电路电流I=E/(R+r)，E电源电动势，r内阻，R外电阻。路端电压U=E-Ir。',kp:'【核心】外电阻R增大→电流减小→路端电压U=E-Ir增大。断路时U=E，短路时U=0。',eg:'外电阻增大，路端电压升高',qs:[
+   {q:'闭合电路电流I=？',o:['E/(R+r)','E/R','E/r','E·(R+r)'],a:0,e:'I=E/(R+r)。'},
+   {q:'路端电压U=？',o:['E-Ir','E+Ir','Ir','E/r'],a:0,e:'U=E-Ir。'},
+   {q:'外电阻增大，路端电压？',o:['增大','减小','不变','为零'],a:0,e:'R增大→I减小→U=E-Ir增大。'}]},
+  {t:'测电源电动势与内阻',ic:'📈',c:'用U-I图像法：U=E-Ir，纵轴截距=E（电动势），斜率绝对值=r（内阻）。',kp:'【实验】U-I图纵截距为电动势E，图线斜率的绝对值等于内阻r。',eg:'U-I图：截距E，斜率-r',qs:[
+   {q:'U-I图像纵轴截距表示？',o:['内阻','电动势','电流','外电阻'],a:1,e:'截距=E。'},
+   {q:'U-I图像斜率表示？',o:['E','-r','R','I'],a:1,e:'斜率=-r，绝对值是内阻。'},
+   {q:'U=E-Ir中，I增大U？',o:['增大','减小','不变','为零'],a:1,e:'I增大→Ir增大→U减小。'}]},
+ ],
+ boss:{t:'电路霸主',ic:'🔌',qs:[
+  {q:'电流I=？',o:['q/t','t/q','qt','q²/t'],a:0,e:'I=q/t。'},
+  {q:'电阻定律R=？',o:['ρL/S','ρS/L','ρLS','L/ρS'],a:0,e:'R=ρL/S。'},
+  {q:'并联电路电压？',o:['各支路相等','各处不同','反比','零'],a:0,e:'相等。'},
+  {q:'电功率P=？',o:['UI','U/I','I/U','U²I'],a:0,e:'P=UI。'},
+  {q:'焦耳定律Q=？',o:['I²Rt','IRt','I²R/t','U²Rt'],a:0,e:'I²Rt。'},
+  {q:'闭合电路I=？',o:['E/(R+r)','E/R','E/r','E(R+r)'],a:0,e:'E/(R+r)。'},
+  {q:'路端电压U=？',o:['E-Ir','E+Ir','Ir','E/r'],a:0,e:'E-Ir。'},
+  {q:'电动机是？',o:['纯电阻','非纯电阻','绝缘体','电源'],a:1,e:'非纯电阻。'},
+  {q:'串联总电阻？',o:['R₁+R₂','R₁R₂/(R₁+R₂)','R₁-R₂','R₁/R₂'],a:0,e:'R₁+R₂。'},
+  {q:'U-I图纵截距表示？',o:['内阻','电动势','电流','电阻'],a:1,e:'电动势E。'}]}});
+
+// ── 世界11 磁场 (选必二§1) ──
+CH.push({id:'w11',world:'磁场漩涡',name:'磁场',icon:'🧲',
+ nodes:[
+  {t:'磁感应强度',ic:'🧭',c:'磁感应强度B=F/(IL)（电流垂直磁场时），是矢量，单位特斯拉T。方向为小磁针N极受力方向。',kp:'【注意】B=F/(IL)中要求通电导线垂直于磁场。B由磁场本身决定，与电流、导线无关。',eg:'1T=1N/(A·m)',qs:[
+   {q:'磁感应强度的单位是？',o:['牛顿','特斯拉','韦伯','安培'],a:1,e:'特斯拉T。'},
+   {q:'B=F/(IL)的适用条件？',o:['任意方向','电流垂直磁场','电流平行磁场','无电流'],a:1,e:'电流与磁场垂直时。'},
+   {q:'磁感应强度的方向？',o:['小磁针S极','小磁针N极受力方向','电流方向','任意'],a:1,e:'小磁针N极受力方向。'}]},
+  {t:'安培力',ic:'🔌',c:'安培力F=BIL（电流与磁场垂直时）。方向用左手定则：磁感线穿入手心，四指指电流，拇指指安培力。',kp:'【重点】电流平行磁场时F=0！左手定则判断方向。安培力方向垂直于B和I所决定的平面。',eg:'电流垂直于磁场→F=BIL；平行→F=0',qs:[
+   {q:'安培力F=？',o:['BIL','BI/L','B/IL','BI+L'],a:0,e:'F=BIL（I⊥B）。'},
+   {q:'电流平行磁场时，安培力？',o:['最大','为零','BIL','方向改变'],a:1,e:'平行时F=0。'},
+   {q:'安培力方向用什么判定？',o:['右手定则','左手定则','安培定则','无法判断'],a:1,e:'左手定则。'}]},
+  {t:'洛伦兹力',ic:'⚡',c:'运动电荷在磁场中受洛伦兹力F=qvB（v垂直B时）。方向用左手定则（正电荷）。洛伦兹力始终不做功。',kp:'【必考】洛伦兹力方向始终垂直于速度→永不做功，只改变速度方向不改变速率。',eg:'粒子垂直进入匀强磁场→匀速圆周运动',qs:[
+   {q:'洛伦兹力F=？',o:['qvB','qB/v','q/vB','qv/B'],a:0,e:'F=qvB（v⊥B）。'},
+   {q:'洛伦兹力做功情况？',o:['做正功','做负功','不做功','不确定'],a:2,e:'力垂直速度，永不做功。'},
+   {q:'洛伦兹力方向用什么判定？',o:['右手定则','左手定则','安培定则','欧姆定律'],a:1,e:'左手定则（正电荷）。'}]},
+  {t:'带电粒子在磁场中圆周运动',ic:'🎡',c:'粒子垂直进入匀强磁场，洛伦兹力提供向心力：qvB=mv²/r，半径r=mv/(qB)，周期T=2πm/(qB)。',kp:'【结论】周期T与速度无关！只由比荷q/m和B决定。半径与速度成正比。',eg:'速度越大半径越大，但周期不变',qs:[
+   {q:'轨道半径r=？',o:['mv/(qB)','qB/(mv)','mvqB','qB/mv'],a:0,e:'r=mv/(qB)。'},
+   {q:'周期T=？',o:['2πm/(qB)','2πqB/m','mv/qB','qB/m'],a:0,e:'T=2πm/(qB)。'},
+   {q:'周期与速度的关系？',o:['成正比','成反比','无关','平方正比'],a:2,e:'T与v无关。'}]},
+  {t:'回旋加速器',ic:'🌀',c:'利用电场加速、磁场偏转的装置。粒子最大动能Ek=q²B²R²/(2m)，由磁场和D形盒半径决定，与加速电压无关。',kp:'【重点】最大动能只由磁感应强度B和半径R决定；加速电压只影响加速次数，不影响最终最大动能。',eg:'加大加速电压→加速次数减少，但最大动能不变',qs:[
+   {q:'回旋加速器最大动能由什么决定？',o:['加速电压','磁场和D形盒半径','加速次数','电源'],a:1,e:' Ek=q²B²R²/(2m)，由B、R决定。'},
+   {q:'加速电压增大，最大动能？',o:['增大','减小','不变','为零'],a:2,e:'与加速电压无关。'},
+   {q:'回旋加速器中粒子做？',o:['匀速直线','圆周运动','平抛','简谐'],a:1,e:'磁场中做圆周运动。'}]},
+  {t:'速度选择器与质谱仪',ic:'🎯',c:'速度选择器：电场力与洛伦兹力平衡qE=qvB→v=E/B，只有此速度的粒子能直线通过。质谱仪可测比荷或质量。',kp:'【应用】速度选择器中只有v=E/B的粒子不偏转通过；改变E或B可选出不同速度的粒子。',eg:'v=E/B，与粒子电荷、质量无关',qs:[
+   {q:'速度选择器选出粒子的速度v=？',o:['E/B','B/E','EB','E²/B'],a:0,e:'qE=qvB→v=E/B。'},
+   {q:'速度选择器中粒子直线通过的条件？',o:['电场力=洛伦兹力','电场力最大','洛伦兹力最大','只受重力'],a:0,e:'两力平衡。'},
+   {q:'速度选择器选出的速度与粒子？',o:['电荷有关','质量有关','电荷质量无关','速度有关'],a:2,e:'v=E/B，与q、m无关。'}]},
+ ],
+ boss:{t:'磁场领主',ic:'🧲',qs:[
+  {q:'磁感应强度单位？',o:['牛顿','特斯拉','韦伯','安培'],a:1,e:'特斯拉T。'},
+  {q:'安培力F=？',o:['BIL','BI/L','B/IL','BI+L'],a:0,e:'F=BIL(I⊥B)。'},
+  {q:'洛伦兹力做功？',o:['正功','负功','不做功','不确定'],a:2,e:'永不做功。'},
+  {q:'粒子圆周运动半径r=？',o:['mv/(qB)','qB/(mv)','mvqB','qB/mv'],a:0,e:'r=mv/(qB)。'},
+  {q:'周期T与速度？',o:['正比','反比','无关','平方正比'],a:2,e:'无关。'},
+  {q:'安培力方向用？',o:['右手定则','左手定则','安培定则','无'],a:1,e:'左手定则。'},
+  {q:'回旋加速器最大动能取决于？',o:['加速电压','B和R','次数','时间'],a:1,e:'B和半径R。'},
+  {q:'速度选择器v=？',o:['E/B','B/E','EB','E²/B'],a:0,e:'E/B。'},
+  {q:'电流平行磁场时安培力？',o:['最大','为零','BIL','改变方向'],a:1,e:'为零。'},
+  {q:'洛伦兹力方向与速度？',o:['平行','垂直','成45度','相反'],a:1,e:'始终垂直速度。'}]}});
+
+// ── 世界12 电磁感应 (选必二§2) ──
+CH.push({id:'w12',world:'电磁感应',name:'电磁感应',icon:'🔄',
+ nodes:[
+  {t:'磁通量',ic:'🌐',c:'磁通量Φ=BS（B垂直面积S时），单位韦伯Wb。线圈平面平行磁场时Φ=0。',kp:'【注意】Φ=BScosθ，θ是B与面积法线夹角。线圈平行磁场时磁通量为0。',eg:'线圈平行磁感线：Φ=0；垂直：Φ=BS',qs:[
+   {q:'磁通量Φ=？(B垂直S)',o:['BS','B/S','S/B','B+S'],a:0,e:'Φ=BS。'},
+   {q:'磁通量的单位？',o:['特斯拉','韦伯','法拉','亨利'],a:1,e:'韦伯Wb。'},
+   {q:'线圈平面平行磁场时磁通量？',o:['最大','为零','BS','不确定'],a:1,e:'平行时Φ=0。'}]},
+  {t:'楞次定律',ic:'🚫',c:'感应电流的磁场总要阻碍引起感应电流的磁通量的变化（"增反减同"）。',kp:'【口诀】磁通量增大→感应磁场反向（阻碍增大）；磁通量减小→感应磁场同向（阻碍减小）。',eg:'磁铁插入线圈（Φ增大）→感应电流磁场与磁铁磁场反',qs:[
+   {q:'楞次定律中感应电流阻碍什么？',o:['电流','磁通量变化','电压','电阻'],a:1,e:'阻碍磁通量的变化。'},
+   {q:'磁通量增大时，感应磁场方向与原磁场？',o:['相同','相反','垂直','无关'],a:1,e:'增反：反向以阻碍增大。'},
+   {q:'磁通量减小时，感应磁场？',o:['与原磁场同向','反向','垂直','无'],a:0,e:'减同：同向以阻碍减小。'}]},
+  {t:'法拉第电磁感应定律',ic:'⚡',c:'感应电动势E=nΔΦ/Δt（n线圈匝数）。电动势大小取决于磁通量的变化率，不是磁通量本身。',kp:'【易错】磁通量大，电动势不一定大！关键是变化率ΔΦ/Δt。',eg:'磁通量变化越快，感应电动势越大',qs:[
+   {q:'法拉第定律E=？',o:['nΔΦ/Δt','nΦ/t','nΔΦ','nΦΔt'],a:0,e:'E=nΔΦ/Δt。'},
+   {q:'感应电动势大小取决于？',o:['磁通量大小','磁通量变化率','线圈颜色','电源'],a:1,e:'取决于ΔΦ/Δt。'},
+   {q:'磁通量很大但不变，感应电动势？',o:['很大','为零','无穷大','不确定'],a:1,e:'不变化则E=0。'}]},
+  {t:'导体棒切割磁感线',ic:'🔪',c:'导体棒垂直切割磁感线，感应电动势E=BLv（B、L、v两两垂直）。方向用右手定则。',kp:'【重点】E=BLv，v是垂直于B和L方向的分速度。切割速度越大，电动势越大。',eg:'导体棒以v切割→E=BLv',qs:[
+   {q:'导体棒垂直切割磁感线的电动势E=？',o:['BLv','BL/v','B/Lv','B+Lv'],a:0,e:'E=BLv。'},
+   {q:'切割速度增大，感应电动势？',o:['增大','减小','不变','为零'],a:0,e:'E=BLv∝v。'},
+   {q:'切割电动势方向用？',o:['左手定则','右手定则','安培定则','无'],a:1,e:'右手定则。'}]},
+  {t:'自感现象',ic:'🔁',c:'由于导体自身电流变化而产生的电磁感应叫自感。自感电动势阻碍电流的变化。',kp:'【现象】断电自感：切断电源时灯泡会闪亮一下再熄灭（自感电动势维持电流）。',eg:'断电瞬间线圈产生自感电动势，灯泡闪亮',qs:[
+   {q:'自感现象中自感电动势阻碍？',o:['电流大小','电流变化','电压','电阻'],a:1,e:'阻碍电流的变化。'},
+   {q:'断电时含线圈电路中的灯泡？',o:['立即熄灭','闪亮后熄灭','更暗','不变'],a:1,e:'自感电动势维持电流→闪亮后熄灭。'},
+   {q:'自感现象属于？',o:['静电现象','电磁感应','电流磁效应','热效应'],a:1,e:'电磁感应的一种。'}]},
+  {t:'电磁感应中的能量',ic:'⚡',c:'电磁感应中，克服安培力做的功等于产生的电能。能量守恒：机械能、电能、内能相互转化。',kp:'【能量】导体棒在磁场中运动克服安培力做功→机械能转化为电能（再转化为焦耳热）。',eg:'导体棒减速：动能→电能→内能',qs:[
+   {q:'克服安培力做功转化为？',o:['机械能','电能','重力势能','化学能'],a:1,e:'转化为电能。'},
+   {q:'电磁感应过程遵守？',o:['只有动量守恒','能量守恒','无规律','牛顿定律'],a:1,e:'遵守能量守恒。'},
+   {q:'导体棒在磁场中运动产生焦耳热，能量来自？',o:['电能','动能','重力','磁场'],a:1,e:'动能转化为电能再变热。'}]},
+ ],
+ boss:{t:'感应之主',ic:'🔄',qs:[
+  {q:'磁通量Φ=？(B⊥S)',o:['BS','B/S','S/B','B+S'],a:0,e:'Φ=BS。'},
+  {q:'楞次定律阻碍？',o:['电流','磁通量变化','电压','电阻'],a:1,e:'磁通量变化。'},
+  {q:'法拉第定律E=？',o:['nΔΦ/Δt','nΦ/t','nΔΦ','nΦΔt'],a:0,e:'nΔΦ/Δt。'},
+  {q:'导体棒切割E=？',o:['BLv','BL/v','B/Lv','B+Lv'],a:0,e:'BLv。'},
+  {q:'自感阻碍？',o:['电流大小','电流变化','电压','磁场'],a:1,e:'电流变化。'},
+  {q:'切割电动势方向用？',o:['左手定则','右手定则','安培定则','无'],a:1,e:'右手定则。'},
+  {q:'磁通量增大时感应磁场与原磁场？',o:['同向','反向','垂直','无关'],a:1,e:'增反。'},
+  {q:'感应电动势取决于？',o:['磁通量大小','变化率','线圈颜色','电源'],a:1,e:'变化率。'},
+  {q:'克服安培力做功转化为？',o:['机械能','电能','势能','化学能'],a:1,e:'电能。'},
+  {q:'线圈平行磁场时磁通量？',o:['最大','为零','BS','不确定'],a:1,e:'为零。'}]}});
+
+// ── 世界13 交变电流 (选必二§3) ──
+CH.push({id:'w13',world:'交变电流',name:'交变电流',icon:'〰️',
+ nodes:[
+  {t:'正弦交流电的产生',ic:'🌀',c:'线圈在匀强磁场中绕垂直磁场的轴匀速转动，产生正弦交流电e=Emsinωt。最大值Em=NBSω。',kp:'【要点】线圈经过中性面（线圈平面垂直磁场）时，磁通量最大、感应电动势为零；平行磁场时电动势最大。',eg:'Em=NBSω，与转速、匝数、面积有关',qs:[
+   {q:'交流电最大值Em=？',o:['NBSω','NBS/ω','NB/Sω','N+BSω'],a:0,e:'Em=NBSω。'},
+   {q:'线圈在中性面时感应电动势？',o:['最大','为零','一半','无穷'],a:1,e:'中性面磁通量最大但变化率为0→e=0。'},
+   {q:'交流电按什么规律变化？',o:['线性','正弦','常数','指数'],a:1,e:'正弦规律。'}]},
+  {t:'有效值',ic:'📊',c:'有效值是按电流的热效应定义的。正弦交流电：有效值=峰值/√2。日常市电220V是有效值。',kp:'【必记】正弦：U有效=Um/√2，I有效=Im/√2。220V是有效值，峰值约311V。',eg:'峰值311V→有效值220V',qs:[
+   {q:'正弦交流电有效值=？',o:['峰值/√2','峰值×√2','峰值','峰值/2'],a:0,e:'有效值=峰值/√2。'},
+   {q:'家用220V指的是？',o:['峰值','有效值','平均值','瞬时值'],a:1,e:'220V是有效值。'},
+   {q:'有效值是根据什么定义的？',o:['热效应','颜色','质量','体积'],a:0,e:'按电流的热效应。'}]},
+  {t:'变压器',ic:'🔌',c:'理想变压器：U₁/U₂=n₁/n₂，功率P₁=P₂，电流I₁/I₂=n₂/n₁。n为线圈匝数。',kp:'【必记】电压比=匝数比；升压变压器n₂>n₁；功率守恒P₁=P₂。电流关系I₁/I₂=n₂/n₁。',eg:'n₁:n₂=1:10→升压10倍',qs:[
+   {q:'理想变压器电压比U₁/U₂=？',o:['n₁/n₂','n₂/n₁','1','n₁n₂'],a:0,e:'U₁/U₂=n₁/n₂。'},
+   {q:'理想变压器功率关系？',o:['P₁=P₂','P₁>P₂','P₁<P₂','P₁=2P₂'],a:0,e:'理想变压器P₁=P₂。'},
+   {q:'升压变压器的条件？',o:['n₂>n₁','n₂<n₁','n₂=n₁','任意'],a:0,e:'副线圈匝数多→升压。'}]},
+  {t:'远距离输电',ic:'🗼',c:'远距离输电用高压减小线路损耗。线路损耗功率P损=I²R线，电压越高、电流越小、损耗越小。',kp:'【核心】用升压变压器升高电压→电流I减小→线路损耗P损=I²R线大幅减小→再降压供用户。',eg:'高压输电：升压→减流→减损耗',qs:[
+   {q:'远距离输电采用高压是为了？',o:['减小线路损耗','增大电流','更安全','省变压器'],a:0,e:'减小线路损耗。'},
+   {q:'线路损耗功率P损=？',o:['I²R线','I/R线','IR线²','U²R线'],a:0,e:'P损=I²R线。'},
+   {q:'远距离输电先用？',o:['升压变压器','降压变压器','不用变','电风扇'],a:0,e:'先升压再传输。'}]},
+ ],
+ boss:{t:'交流之主',ic:'〰️',qs:[
+  {q:'交流电最大值Em=？',o:['NBSω','NBS/ω','NB/Sω','N+BSω'],a:0,e:'NBSω。'},
+  {q:'正弦有效值=？',o:['峰值/√2','峰值×√2','峰值','峰值/2'],a:0,e:'峰值/√2。'},
+  {q:'家用220V是？',o:['峰值','有效值','平均值','瞬时值'],a:1,e:'有效值。'},
+  {q:'变压器U₁/U₂=？',o:['n₁/n₂','n₂/n₁','1','n₁n₂'],a:0,e:'n₁/n₂。'},
+  {q:'理想变压器P₁=P₂？',o:['是','否','P₁大','P₂大'],a:0,e:'功率守恒。'},
+  {q:'升压变压器条件？',o:['n₂>n₁','n₂<n₁','相等','任意'],a:0,e:'n₂>n₁。'},
+  {q:'远距离输电高压是为了？',o:['减小损耗','增大电流','更安全','省电'],a:0,e:'减小线路损耗。'},
+  {q:'线路损耗P损=？',o:['I²R线','I/R线','IR线²','U²R线'],a:0,e:'I²R线。'},
+  {q:'中性面时感应电动势？',o:['最大','为零','一半','无穷'],a:1,e:'为零。'},
+  {q:'有效值按什么定义？',o:['热效应','颜色','质量','体积'],a:0,e:'热效应。'}]}});
+
+// ═══════════════════ GAME STATE ═══════════════════
+let quiz={},boss={},curCh=null,homeTab='mech';
+function setHomeTab(t){homeTab=t;goHome()}
+
+function chById(id){return CH.find(c=>c.id===id)}
+function chUnlocked(idx){if(idx===0)return true;return LS.done(CH[idx-1].id)}
+
+// ═══════════════════ WORLD MAP (章节选择) ═══════════════════
+function goHome(){bgmOn();pMapVisible=false;
+  const r=rk(LS.xp());
+  function mkCard(c,i){const unlocked=chUnlocked(i),done=LS.done(c.id),best=LS.best(c.id),cr=LS.crys(c.id).length,total=c.nodes.length;
+    const prog=Math.round(cr/total*100);
+    return `<div class="world-card ${unlocked?'':'wc-locked'}" onclick="${unlocked?`bgmOff();openChapter('${c.id}')`:''}">
+      <div class="wc-icon">${unlocked?c.icon:'🔒'}</div>
+      <div class="wc-title" style="color:${done?'#5ae05a':(unlocked?'#f0f0f8':'#6a6a6a')}">${i+1}. ${c.name}</div>
+      <div class="wc-sub">${c.world} · ${total}个水晶</div>
+      <div class="gauge mt-8"><div class="gauge-fill" style="width:${prog}%;background:${done?'#4ade80':'linear-gradient(90deg,#38bdf8,#8b5cf6)'}"></div></div>
+      <div class="wc-sub mt-4" style="color:${done?'#5ae05a':'#7a7a8a'}">${done?'✅ 已通关 '+best+'分':(unlocked?'进度 '+cr+'/'+total:'未解锁')}</div>
+    </div>`}
+  let mech='',elec='';
+  CH.forEach((c,i)=>{ if(i<8) mech+=mkCard(c,i); else elec+=mkCard(c,i); });
+  const showElec = homeTab==='elec';
+  R(`<div class="flex-col" style="height:100%">
+    <div class="topbar"><div class="flex flex-center gap-10"><span class="t-h3 t-cyan">⚡ 物理征途</span><span class="t-sm">人教版(2019) · 江苏2028高考</span></div><div class="flex flex-center gap-10"><span class="t-gold">${r.e} ${r.n} · ${LS.xp()}XP</span><button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#6a6a6a" onclick="localStorage.removeItem('pq8');goHome()">🗑 重置</button></div></div>
+    <div class="map-wrap">
+      <div class="t-h1 text-center" style="font-size:30px;margin-bottom:6px">选择你的试炼世界</div>
+      <div class="t-sm text-center mb-12" style="margin-top:-4px">通关上一世界(≥85分)解锁下一世界 · 共 ${CH.length} 个世界</div>
+      <div class="flex gap-12" style="justify-content:center;margin-bottom:10px">
+        <button class="px-btn ${showElec?'':'px-btn-cyan'}" style="${showElec?'background:#1a1a2a;border-color:#3a3a4a;color:#9ab' : ''}" onclick="setHomeTab('mech')">⚙️ 力学篇 (8)</button>
+        <button class="px-btn ${showElec?'px-btn-gold':''}" style="${showElec?'':'background:#1a1a2a;border-color:#3a3a4a;color:#9ab'}" onclick="setHomeTab('elec')">🔌 电学篇 (5)</button>
+      </div>
+      <div class="grid2">${showElec?elec:mech}</div>
+      <div class="t-sm text-center mt-12">后续：光学 · 原子物理 · 实验专题</div>
+    </div>
+  </div>`);
+}
+
+// ═══════════════════ CHAPTER MAP (知识水晶) ═══════════════════
+function openChapter(id){bgmOn();curCh=chById(id);pMapVisible=true;
+  const c=curCh,done=LS.crys(id),all=done.length>=c.nodes.length,bossDone=LS.done(id);
+  pNodes=c.nodes.map((n,i)=>({x:110+(i%7)*155,y:140+Math.floor(i/7)*170,r:19}));
+  pBoss={x:640,y:600,r:26};pState={done,boss:bossDone};
+  setTimeout(()=>{
+    let h='';c.nodes.forEach((n,i)=>{const isDone=done.includes(i),unlock=i===0||done.includes(i-1);
+      const cls=isDone?'nc-done':(unlock?'':'nc-locked');
+      h+=`<div class="node-card ${cls}"><span class="nc-icon">${n.ic}</span><div class="nc-body"><div class="nc-name ${isDone?'is-done':(unlock?'':'is-locked')}">${i+1}. ${n.t}</div><div class="nc-sub">${isDone?'已掌握':(unlock?'可挑战':'未解锁')}</div></div><div class="nc-act">${unlock&&!isDone?`<button class="px-btn px-btn-cyan px-btn-sm" onclick="event.stopPropagation();bgmOff();learn(${i})">挑战</button>`:isDone?`<button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#6a6a6a" onclick="event.stopPropagation();bgmOff();learn(${i})">复习</button>`:''}</div></div>`});
+    const bCls=all?(bossDone?'nc-done':''):'nc-locked',bSub=all?(bossDone?'✓ '+LS.best(id)+'分':'可挑战'):'需完成所有水晶',pct=Math.round(done.length/c.nodes.length*100);
+    R(`<div class="flex-col" style="height:100%">
+      <div class="topbar"><div class="flex flex-center gap-10"><span class="t-h3 t-cyan">${c.icon} ${c.world}</span><span class="t-h4" style="color:#c0c0d0">${c.name}</span></div><div class="flex flex-center gap-10"><span class="t-gold">${rk(LS.xp()).e} ${rk(LS.xp()).n}</span><button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#6a6a6a" onclick="bgmOff();goHome()">🏠 世界地图</button></div></div>
+      <div class="map-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between"><span class="t-gold t-h4">📍 知识水晶地图</span><span class="t-sm">进度 ${done.length}/${c.nodes.length}</span></div>
+        <div class="gauge"><div class="gauge-fill" style="width:${pct}%;background:linear-gradient(90deg,#38bdf8,#8b5cf6)"></div></div>
+        <div class="grid3">${h}</div>
+        <div class="node-card ${bCls}" style="border-color:#6b2020;background:rgba(30,10,10,.9)">
+          <span class="nc-icon">🐉</span><div class="nc-body"><div class="nc-name" style="color:${all&&!bossDone?'#ff8888':'#ffe090'}">Boss · ${c.boss.t}</div><div class="nc-sub">${c.boss.qs.length}题 · 需≥85分 · ${bSub}</div></div>
+          <div class="nc-act">${all&&!bossDone?`<button class="px-btn px-btn-red px-btn-sm" onclick="event.stopPropagation();bgmOff();bossBattle()">挑战</button>`:bossDone?`<button class="px-btn px-btn-gold px-btn-sm" onclick="event.stopPropagation();bgmOff();bossBattle()">重试</button>`:''}</div>
+        </div>
+      </div>
+    </div>`);
+  },50);
+}
+
+// ═══════════════════ LEARN ═══════════════════
+function learn(i){pMapVisible=false;const n=curCh.nodes[i];
+  R(`<div class="flex-col" style="height:100%"><div class="topbar"><span class="t-h3 t-purple">💎 ${n.t}</span><button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#6a6a6a" onclick="bgmOff();openChapter('${curCh.id}')">🗺 返回</button></div><div class="scroll flex-col gap-16"><div class="px-panel"><div class="t-cyan t-h4 mb-8">📘 核心概念</div><div class="t-body" style="white-space:pre-line">${n.c}</div></div><div class="px-panel px-panel-gold"><div class="t-gold t-h4 mb-8">🔑 高考重难点</div><div class="t-bright-body" style="color:#ffe090">${n.kp}</div></div><div class="px-panel" style="border-image:linear-gradient(180deg,#2a6a2a,#1a3a1a) 1"><div class="t-green t-h4 mb-8">📝 实例分析</div><div class="t-body" style="color:#a0f0b0;white-space:pre-line">${n.eg}</div></div><div class="text-center"><button class="px-btn px-btn-purple" onclick="bgmOff();startQuiz(${i})" style="font-size:17px;padding:13px 32px">▶ 开始测试（全部答对通过）</button></div></div></div>`);
+}
+
+// ═══════════════════ QUIZ ═══════════════════
+function startQuiz(i){const n=curCh.nodes[i].qs.length;quiz={total:n,status:new Array(n).fill(false),toDo:Array.from({length:n},(_,j)=>j),pos:0,answered:false,node:i};showQuiz()}
+function showQuiz(){const n=curCh.nodes[quiz.node];
+  if(quiz.pos>=quiz.toDo.length){
+    if(quiz.status.every(s=>s)){quizDone(true);return}
+    quiz.toDo=quiz.status.map((s,j)=>s?-1:j).filter(j=>j>=0);quiz.pos=0;
+    if(quiz.toDo.length===0){quizDone(true);return}
+    showQuiz();return;
+  }
+  const qIdx=quiz.toDo[quiz.pos],q=n.qs[qIdx];quiz.answered=false;
+  const doneCount=quiz.status.filter(s=>s).length;
+  let opts='';q.o.forEach((o,j)=>{opts+=`<div id="qo${j}" class="px-panel flex flex-center gap-8" style="cursor:pointer;padding:12px 16px;margin-bottom:5px;transition:all .1s" onmouseover="if(!quiz.answered){this.style.borderImage='linear-gradient(180deg,#38bdf8,#0a4a6a) 1'}" onmouseout="if(!quiz.answered){this.style.borderImage=''}" onclick="answerQ(${j},${q.a},${qIdx})"><span class="t-cyan t-h4">${String.fromCharCode(65+j)}.</span><span class="t-bright-body">${o}</span></div>`});
+  R(`<div class="flex-col" style="height:100%"><div class="topbar"><div class="flex flex-center gap-8"><button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#9a9a9a" onclick="bgmOff();openChapter('${curCh.id}')">← 退出</button><div class="t-h4" style="color:#c0c0d0">📋 ${n.t} · 第${quiz.pos+1}/${quiz.toDo.length}题${quiz.toDo.length<quiz.total?' <span style="color:#ff8888">(错题重做)</span>':''}</div></div><div class="t-gold t-h4">✅ ${doneCount}/${quiz.total}</div></div><div class="scroll"><div class="px-panel mb-16"><div class="t-bright-body">${q.q}</div></div>${opts}<div id="explain"></div></div></div>`);
+}
+function answerQ(chosen,correct,qIdx){if(quiz.answered)return;quiz.answered=true;const n=curCh.nodes[quiz.node];document.querySelectorAll('[id^="qo"]').forEach(e=>e.style.pointerEvents='none');
+  if(chosen===correct){quiz.status[qIdx]=true;sfxOk();document.getElementById('qo'+chosen).style.borderImage='linear-gradient(180deg,#4ade80,#1a5a1a) 1';document.getElementById('qo'+chosen).style.background='rgba(20,60,20,.3)'}
+  else{sfxNo();document.getElementById('qo'+chosen).style.borderImage='linear-gradient(180deg,#f87171,#5a1818) 1';document.getElementById('qo'+chosen).style.background='rgba(60,10,10,.3)';document.getElementById('qo'+correct).style.borderImage='linear-gradient(180deg,#4ade80,#1a5a1a) 1';document.getElementById('qo'+correct).style.background='rgba(20,60,20,.3)';document.getElementById('explain').innerHTML=`<div class="px-panel mt-12 px-panel-gold"><div class="t-body" style="color:#ffe090">💡 ${n.qs[qIdx].e}</div></div>`}
+  setTimeout(()=>{quiz.pos++;showQuiz()},chosen===correct?900:2000);
+}
+function quizDone(passed){if(passed){LS.addCrys(curCh.id,quiz.node);LS.addXp(30);sfxWin()}
+  R(`<div class="center-all"><div class="px-panel text-center" style="padding:36px 56px"><div class="${passed?'t-green':'t-red'}" style="font-size:24px;font-weight:800;margin-bottom:10px">${passed?'✅ 知识水晶已激活！':'❌ 测试未通过'}</div><div class="t-h3" style="color:#f0f0f8">全部 ${curCh.nodes[quiz.node].qs.length} 题已答对</div>${passed?'<div class="t-gold t-h4 mb-14" style="margin-top:8px">+30 XP</div>':''}<div class="flex gap-12 flex-center mt-8"><button class="px-btn px-btn-purple" onclick="bgmOff();openChapter('${curCh.id}')">🗺 返回</button></div></div></div>`);
+}
+
+// ═══════════════════ BOSS ═══════════════════
+function bossBattle(){pMapVisible=false;const n=curCh.boss.qs.length;boss={total:n,status:new Array(n).fill(false),toDo:Array.from({length:n},(_,j)=>j),pos:0,answered:false};showBoss()}
+function showBoss(){const b=curCh.boss;
+  if(boss.pos>=boss.toDo.length){
+    const pct=Math.round(boss.status.filter(s=>s).length/boss.total*100);
+    if(pct>=85){bossDone(pct);return}
+    boss.toDo=boss.status.map((s,j)=>s?-1:j).filter(j=>j>=0);boss.pos=0;
+    if(boss.toDo.length===0){bossDone(pct);return}
+    showBoss();return;
+  }
+  const qIdx=boss.toDo[boss.pos],q=b.qs[qIdx];boss.answered=false;
+  const cc=boss.status.filter(s=>s).length,pct=Math.round(cc/boss.total*100);
+  let opts='';q.o.forEach((o,j)=>{opts+=`<div id="bo${j}" class="px-panel flex flex-center gap-8" style="cursor:pointer;padding:11px 14px;margin-bottom:4px;transition:all .1s" onmouseover="if(!boss.answered){this.style.borderImage='linear-gradient(180deg,#38bdf8,#0a4a6a) 1'}" onmouseout="if(!boss.answered){this.style.borderImage=''}" onclick="answerB(${j},${q.a},${qIdx})"><span class="t-cyan t-h4">${String.fromCharCode(65+j)}.</span><span class="t-bright-body">${o}</span></div>`});
+  R(`<div class="flex-col" style="height:100%"><div class="topbar" style="background:rgba(20,6,6,.97);border-bottom:2px solid #4a2020"><div class="flex flex-center gap-8"><button class="px-btn px-btn-sm" style="background:#1a1a1a;border-color:#3a3a3a;color:#9a9a9a" onclick="bgmOff();openChapter('${curCh.id}')">← 退出</button><div class="t-h3 t-red">🐉 Boss · ${b.t}${boss.toDo.length<boss.total?' <span style="font-size:12px;color:#ff8888">(错题重做)</span>':''}</div></div><div class="flex flex-center gap-12"><span style="color:#c0c0d0">第${boss.pos+1}/${boss.toDo.length}</span><span class="t-gold t-h4">✅ ${cc}/${boss.total}</span><div class="gauge" style="width:110px;position:relative"><div class="gauge-fill" style="width:${Math.min(pct,100)}%;background:${pct>=85?'#4ade80':'#fbbf24'}"></div><div style="position:absolute;top:-3px;left:85%;width:2px;height:12px;background:#f87171"></div><div style="position:absolute;top:9px;left:85%;transform:translateX(-50%);font-size:10px;color:#f87171;font-weight:700">85%</div></div></div></div><div class="scroll"><div class="px-panel px-panel-red mb-14"><div class="t-bright-body">${q.q}</div></div>${opts}<div id="bexplain"></div></div></div>`);
+}
+function answerB(chosen,correct,qIdx){if(boss.answered)return;boss.answered=true;const q=curCh.boss.qs[qIdx];document.querySelectorAll('[id^="bo"]').forEach(e=>e.style.pointerEvents='none');
+  if(chosen===correct){boss.status[qIdx]=true;sfxOk();document.getElementById('bo'+chosen).style.borderImage='linear-gradient(180deg,#4ade80,#1a5a1a) 1';document.getElementById('bo'+chosen).style.background='rgba(20,60,20,.3)'}
+  else{sfxNo();document.getElementById('bo'+chosen).style.borderImage='linear-gradient(180deg,#f87171,#5a1818) 1';document.getElementById('bo'+chosen).style.background='rgba(60,10,10,.3)';document.getElementById('bo'+correct).style.borderImage='linear-gradient(180deg,#4ade80,#1a5a1a) 1';document.getElementById('bo'+correct).style.background='rgba(20,60,20,.3)';document.getElementById('bexplain').innerHTML=`<div class="px-panel mt-10 px-panel-gold"><div class="t-body" style="color:#ffe090">💡 ${q.e}</div></div>`}
+  setTimeout(()=>{boss.pos++;showBoss()},chosen===correct?1100:2300);
+}
+function bossDone(pct){const total=curCh.boss.qs.length,passed=pct>=85;
+  if(passed){LS.setCh(curCh.id,{boss:pct});LS.addXp(100);sfxWin()}else sfxNo();
+  const idx=CH.indexOf(curCh),nextCh=CH[idx+1];
+  R(`<div class="center-all"><div class="px-panel text-center" style="padding:36px 56px;max-width:600px"><div style="font-size:28px;font-weight:900;color:${passed?'#ffe090':'#ff8888'};margin-bottom:10px">${passed?'🎉 试炼通过！':'💔 试炼失败'}</div><div class="t-h3" style="color:#f0f0f8">${boss.status.filter(s=>s).length}/${total} · ${pct}%</div><div class="t-body mt-8 mb-14" style="color:${pct>=85?'#5ae05a':'#ff8888'}">${pct>=85?'✅ 达成通关要求（≥85分）':'❌ 未达到85分（需≥85分）'}</div>${passed?`<div class="t-gold t-h4 mb-6">+100 XP · ${rk(LS.xp()).e} ${rk(LS.xp()).n}</div>${nextCh?`<div class="t-cyan t-body mb-14">🔓 已解锁新世界：${nextCh.world} · ${nextCh.name}</div>`:'<div class="t-cyan t-body mb-14">🎊 你已通关目前所有世界！</div>'}`:''}<div class="flex gap-12 flex-center">${!passed?`<button class="px-btn px-btn-cyan" onclick="bgmOff();bossBattle()">🔄 重新挑战</button>`:''}<button class="px-btn px-btn-${passed?'gold':'sm'}" style="${passed?'':'background:#1a1a1a;border-color:#3a3a3a;color:#6a6a6a'}" onclick="bgmOff();goHome()">🌍 世界地图</button></div></div></div>`);
+}
+
+// ══════ INIT ══════
+goHome();
+</script>
+</body>
+</html>
